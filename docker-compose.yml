@@ -1,0 +1,78 @@
+# Full stack: PostgreSQL + one-off init + API (scalable, behind nginx) + Streamlit UI.
+#
+#   docker compose up --build                 # API on http://localhost:8000, UI on http://localhost:8501
+#   docker compose up --build --scale api=3   # three API copies behind the nginx load balancer
+#   docker compose down -v                    # stop and delete the database and model volumes
+#
+# Settings come from .env (read automatically by docker compose): GROQ_API_KEY (optional),
+# API_SECRET (required: signs login tokens), POSTGRES_PASSWORD (optional, demo default).
+
+x-app: &app
+  build: .
+  image: genai-inventory:latest
+  environment:
+    DATABASE_URL: postgresql+psycopg2://inventory:${POSTGRES_PASSWORD:-inventory}@db:5432/inventory
+    API_SECRET: ${API_SECRET:?Set API_SECRET in .env (any long random text); it signs login tokens}
+    GROQ_API_KEY: ${GROQ_API_KEY:-}
+    GROQ_MODEL: ${GROQ_MODEL:-}
+  volumes:
+    - models:/app/models                 # trained models, shared by every container
+    - synthetic:/app/data/synthetic      # CSV copies of the synthetic data (sample upload files)
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: inventory
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-inventory}
+      POSTGRES_DB: inventory
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inventory -d inventory"]
+      interval: 5s
+      retries: 20
+
+  # Runs once: seeds the database and trains the models if they are missing, then exits.
+  init:
+    <<: *app
+    command: ["python", "scripts/bootstrap.py"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8000/health"]
+      interval: 10s
+      retries: 10
+
+  lb:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "8000:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  ui:
+    <<: *app
+    command: ["streamlit", "run", "app/streamlit_app.py", "--server.port", "8501", "--server.address", "0.0.0.0",
+              "--server.headless", "true", "--browser.gatherUsageStats", "false"]
+    ports:
+      - "8501:8501"
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
+  models:
+  synthetic:

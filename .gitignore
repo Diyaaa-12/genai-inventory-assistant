@@ -1,0 +1,25 @@
+# secrets
+.env
+.env.*
+!.env.example
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+# generated at runtime (rebuilt by scripts/seed.py and scripts/train.py)
+data/*.db
+data/chroma/
+models/*
+!models/.gitkeep
+# os / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+data/synthetic/
+# notes and reports (kept off GitHub)
+docs/
+report/
+loadtest/results/

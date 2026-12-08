@@ -1,0 +1,19 @@
+# Runtime dependencies (also what Streamlit Community Cloud installs).
+# Each line has a one-word reason so it can be defended in the viva.
+pandas>=2.2          # tables
+numpy>=1.26          # maths
+sqlalchemy>=2.0      # database layer (SQLite locally, PostgreSQL via DATABASE_URL)
+psycopg2-binary>=2.9 # PostgreSQL driver, only used when DATABASE_URL points to Postgres
+pydantic>=2.6        # validation of CSV rows and tool inputs/outputs
+python-dotenv>=1.0   # reads .env (GROQ_API_KEY, DATABASE_URL)
+prophet>=1.1.5       # footfall forecasting
+xgboost>=2.0         # item demand forecasting (quantile regression)
+scikit-learn>=1.4    # metrics, logistic regression, TF-IDF fallback
+scipy>=1.11          # normal distribution z-values for safety stock
+shap>=0.44           # explaining forecasts
+groq>=0.9            # LLM API (default model openai/gpt-oss-120b, see config.GROQ_MODEL)
+chromadb>=0.5        # vector store for policy RAG
+streamlit>=1.35      # UI
+plotly>=5.20         # charts with P10-P90 bands
+fastapi>=0.110       # REST API
+uvicorn>=0.29        # runs the API

@@ -1,0 +1,13 @@
+# Keep the image small and free of secrets: only code goes in (see the COPY lines in Dockerfile).
+.env
+.env.*
+!.env.example
+.git
+.pytest_cache
+**/__pycache__
+data
+models
+docs
+tests
+report
+*.db

@@ -1,0 +1,63 @@
+"""Streamlit entry point: `streamlit run app/streamlit_app.py`.
+
+Why this file exists: it sets up the page, makes sure data and models exist
+(first start on Streamlit Cloud), shows the login screen, and then the
+navigation between the 9 pages. Pages live in app/views/ and only do layout:
+every calculation is in the inventory_ai core package.
+"""
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))   # make `inventory_ai` and `app` importable
+
+import streamlit as st  # noqa: E402
+
+st.set_page_config(page_title="GenAI Inventory Assistant", page_icon="📦", layout="wide")
+
+
+def copy_secrets_to_env() -> None:
+    """On Streamlit Cloud the Groq key is typed into the app's "Secrets" box, not into a .env file.
+    inventory_ai/config.py reads environment variables, so copy each top-level secret there
+    BEFORE config is imported. Locally there is no secrets file and .env is used instead."""
+    try:
+        for key, value in st.secrets.items():
+            if isinstance(value, str):
+                os.environ.setdefault(key, value)   # a real environment variable still wins
+    except Exception:   # no secrets file (local run): nothing to copy
+        pass
+
+
+copy_secrets_to_env()
+
+from app.common import current_user, ensure_ready, login_page, sidebar_user  # noqa: E402
+
+ensure_ready()
+
+if current_user() is None:
+    st.navigation([st.Page(login_page, title="Sign in", icon="🔑")]).run()
+else:
+    sidebar_user()
+    views = ROOT / "app" / "views"
+    pages = {
+        "Overview": [st.Page(views / "dashboard.py", title="Dashboard", icon="📊", default=True)],
+        "Planning": [
+            st.Page(views / "forecasts.py", title="Forecasts", icon="📈"),
+            st.Page(views / "what_if.py", title="What-if simulator", icon="🧪"),
+            st.Page(views / "priority_weights.py", title="Priority weights", icon="⚖️"),
+        ],
+        "Decisions": [
+            st.Page(views / "assistant.py", title="Assistant", icon="💬"),
+            st.Page(views / "approvals.py", title="Approvals", icon="✅"),
+        ],
+        "Governance": [
+            st.Page(views / "evaluation.py", title="Evaluation", icon="🎯"),
+            st.Page(views / "audit_log.py", title="Audit log", icon="📜"),
+            st.Page(views / "data_upload.py", title="Data upload", icon="📤"),
+        ],
+    }
+    st.navigation(pages).run()
