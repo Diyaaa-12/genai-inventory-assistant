@@ -82,6 +82,10 @@ ITEMS: list[ItemSpec] = [
     ItemSpec(21, "FM07", "Battery packs (AA x4)", "FM", "packs", 1.25, 120.0, 10, 20, 5, 2, 1.00),
 ]
 
+# The departments in the original design. Items of any department added later are generated
+# with a separate random stream (see generate()), so adding one never changes these three.
+ORIGINAL_DEPARTMENTS = ("FC", "HK", "FM")
+
 # Which departmental record each department's usage comes from (slide 2: three separate systems).
 SOURCES = {"FC": "food_court_stock_sheet", "HK": "housekeeping_counts", "FM": "maintenance_work_orders"}
 
@@ -264,7 +268,8 @@ def department_drivers(footfall: pd.DataFrame, flags: pd.DataFrame) -> pd.DataFr
 
 # ============================================================== step 4: item usage
 
-def simulate_usage(rng: np.random.Generator, drivers: pd.DataFrame) -> pd.DataFrame:
+def simulate_usage(rng: np.random.Generator, drivers: pd.DataFrame,
+                   items: list[ItemSpec] | None = None) -> pd.DataFrame:
     """Daily usage of every item = rate x driver x weekday effect x event boost, with noise.
 
     Noise is a Gamma-Poisson mix: Gamma gives day-to-day variation in the rate,
@@ -276,7 +281,7 @@ def simulate_usage(rng: np.random.Generator, drivers: pd.DataFrame) -> pd.DataFr
     gamma_k = {"FC": 20.0, "HK": 20.0, "FM": 8.0}
 
     frames = []
-    for it in ITEMS:
+    for it in items if items is not None else ITEMS:
         col, per = driver_col[it.dept]
         expected = it.rate * drivers[col].to_numpy() / per
         if it.dept == "FM":
@@ -300,7 +305,8 @@ def _round_up(qty: float, pack: int, moq: int) -> float:
     return float(max(moq, int(np.ceil(qty / pack)) * pack))
 
 
-def simulate_deliveries(rng: np.random.Generator, usage: pd.DataFrame) -> pd.DataFrame:
+def simulate_deliveries(rng: np.random.Generator, usage: pd.DataFrame, suppliers: list[tuple] | None = None,
+                        items: list[ItemSpec] | None = None) -> pd.DataFrame:
     """One consolidated order per supplier roughly every 2 weeks.
 
     Actual lead time = quoted lead time + a random delay (sometimes) - 1 day (rarely early).
@@ -309,8 +315,9 @@ def simulate_deliveries(rng: np.random.Generator, usage: pd.DataFrame) -> pd.Dat
     mean_use = usage.groupby("item_id")["quantity"].mean()
     rows = []
     first = pd.Timestamp(usage["date"].min())
-    for sup_id, _name, _dept, quoted, p_delay, max_delay in SUPPLIERS:
-        items = [it for it in ITEMS if it.supplier_id == sup_id]
+    all_items = items if items is not None else ITEMS
+    for sup_id, _name, _dept, quoted, p_delay, max_delay in suppliers if suppliers is not None else SUPPLIERS:
+        sup_items = [it for it in all_items if it.supplier_id == sup_id]
         order_day = first + pd.Timedelta(days=int(rng.integers(0, 7)))
         while True:
             lead = quoted
@@ -322,7 +329,7 @@ def simulate_deliveries(rng: np.random.Generator, usage: pd.DataFrame) -> pd.Dat
             if delivered > pd.Timestamp(config.HISTORY_END):
                 break
             gap = int(rng.integers(11, 18))  # days until the next order
-            for it in items:
+            for it in sup_items:
                 rows.append({
                     "supplier_id": sup_id, "item_id": it.item_id,
                     "order_date": order_day, "delivered_date": delivered,
@@ -332,13 +339,14 @@ def simulate_deliveries(rng: np.random.Generator, usage: pd.DataFrame) -> pd.Dat
     return pd.DataFrame(rows)
 
 
-def opening_stock(rng: np.random.Generator, usage: pd.DataFrame) -> pd.DataFrame:
+def opening_stock(rng: np.random.Generator, usage: pd.DataFrame,
+                  items: list[ItemSpec] | None = None) -> pd.DataFrame:
     """Stock position on HISTORY_END: 3-12 days of cover on hand, and an order
     in transit for about 40% of items."""
     recent = usage[usage["date"] > pd.Timestamp(config.HISTORY_END) - pd.Timedelta(days=28)]
     mean_use = recent.groupby("item_id")["quantity"].mean()
     rows = []
-    for it in ITEMS:
+    for it in items if items is not None else ITEMS:
         daily = mean_use[it.item_id]
         on_hand = round(daily * rng.uniform(3, 12))
         in_transit = _round_up(daily * 5, it.pack_size, it.moq) if rng.random() < 0.4 else 0.0
@@ -359,9 +367,25 @@ def generate(seed: int = config.RANDOM_SEED) -> SyntheticData:
 
     footfall = simulate_footfall(rng, flags_hist)
     drivers = department_drivers(footfall, flags_all)
-    usage = simulate_usage(rng, drivers)
-    deliveries = simulate_deliveries(rng, usage)
-    stock = opening_stock(rng, usage)
+
+    # The three original departments use the main random stream, in a fixed order.
+    base_items = [it for it in ITEMS if it.dept in ORIGINAL_DEPARTMENTS]
+    base_sups = [s for s in SUPPLIERS if s[2] in ORIGINAL_DEPARTMENTS]
+    usage = simulate_usage(rng, drivers, base_items)
+    deliveries = simulate_deliveries(rng, usage, base_sups, base_items)
+    stock = opening_stock(rng, usage, base_items)
+
+    # A department added later gets its OWN random stream (seed + 1). Otherwise its extra random
+    # draws would shift every draw after them and change all existing data (and the demo story).
+    new_items = [it for it in ITEMS if it.dept not in ORIGINAL_DEPARTMENTS]
+    if new_items:
+        rng_new = np.random.default_rng(seed + 1)
+        new_sups = [s for s in SUPPLIERS if s[2] not in ORIGINAL_DEPARTMENTS]
+        new_usage = simulate_usage(rng_new, drivers, new_items)
+        deliveries = pd.concat([deliveries, simulate_deliveries(rng_new, new_usage, new_sups, new_items)],
+                               ignore_index=True)
+        stock = pd.concat([stock, opening_stock(rng_new, new_usage, new_items)], ignore_index=True)
+        usage = pd.concat([usage, new_usage], ignore_index=True)
 
     departments = pd.DataFrame([{"code": c, "name": n} for c, n in config.DEPARTMENTS.items()])
     suppliers = pd.DataFrame([

@@ -38,7 +38,7 @@ from inventory_ai.inventory.simulate import WhatIf, compute_plan, load_plan_inpu
 from inventory_ai.rag.documents import service_levels
 from inventory_ai.rag.retriever import retrieve
 
-Dept = Literal["FC", "HK", "FM"]
+Dept = Literal[tuple(config.DEPARTMENTS)]   # the allowed codes come from config: FC, HK, FM (+ any added)
 ALL_ROLES = ("viewer", "dept_manager", "admin")
 
 

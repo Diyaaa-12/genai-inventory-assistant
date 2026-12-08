@@ -9,8 +9,11 @@ from __future__ import annotations
 
 import plotly.graph_objects as go
 
+from inventory_ai import config
+
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
-DEPT_COLOR = {"FC": SERIES[0], "HK": SERIES[1], "FM": SERIES[2]}   # fixed per department
+# One fixed colour per department, in config order (FC blue, HK orange, FM aqua; a 4th gets yellow).
+DEPT_COLOR = {code: SERIES[i] for i, code in enumerate(config.DEPARTMENTS)}
 STATUS = {"good": "#0aac23", "warning": "#fbb315", "critical": "#dc3c3d"}
 TEXT, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
 
