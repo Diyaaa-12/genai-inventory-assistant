@@ -19,7 +19,9 @@ Thumbs.db
 .vscode/
 .idea/
 data/synthetic/
-# notes and reports (kept off GitHub)
-docs/
+# reports, raw load-test results and private notes (kept off GitHub)
+docs/PLAN.md
+docs/reference/*
+!docs/reference/GenAI-Inventory-Assistant-Final.pptx
 report/
 loadtest/results/
