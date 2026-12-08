@@ -20,6 +20,8 @@ Maintenance (FM).
 | Kartikey Jaiswal | 2400291520132 |
 | Avinash Kumar | 2400291520079 |
 
+**Teammates: start with [`CONTRIBUTING.md`](CONTRIBUTING.md)** (reading order, setup, how to make a change).
+
 End-semester project. The approved proposal deck is `docs/reference/GenAI-Inventory-Assistant-Final.pptx`.
 
 ## Live app
@@ -164,8 +166,11 @@ docs/                documentation (below)
 
 ## Documentation
 
+**New to the project or working on it as a team? Start with [`CONTRIBUTING.md`](CONTRIBUTING.md).**
+
 | File | Contents |
 |---|---|
+| `CONTRIBUTING.md` | How to set up, read the project, make a change on a branch, and the project rules |
 | `docs/ARCHITECTURE.md` | Deck → code mapping, system / agent / forecasting diagrams, database ER diagram, security, deployment |
 | `docs/CODE_WALKTHROUGH.md` | Every file in reading order, the functions to know, the tests, worked traces |
 | `docs/EXTENDING.md` | Tested recipes for adding a tool, page, policy rule, department, forecast feature, endpoint, what-if lever |
