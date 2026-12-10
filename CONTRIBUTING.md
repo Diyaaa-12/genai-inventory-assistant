@@ -113,7 +113,8 @@ branch you then delete.
 2. **The LLM never calculates.** Every number comes from a tool in `inventory_ai/agents/tools.py`.
 3. **Every file starts with a docstring** saying what it does and why it exists. Add type hints, keep functions
    small, and put a comment on every formula.
-4. **All data is synthetic**, and pages show the `SYNTHETIC DATA` label. Never present an estimate as a result.
+4. **All data is generated (synthetic)**: say so in reports and the viva, and never present an estimate as a
+   measured result. Pages start with `page_header(...)`; colours live in `.streamlit/config.toml`.
 5. **Write down what fails or is limited** in `docs/LIMITATIONS.md`, with the date.
 6. **Add or update a test** in `tests/` for new logic. `tests/test_app.py` renders every page automatically.
 7. **Keep it simple.** If you cannot explain a library in the viva, do not add it.

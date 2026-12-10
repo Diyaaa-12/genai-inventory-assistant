@@ -124,3 +124,21 @@ Recorded honestly as they are found, phase by phase.
   admin. Acceptable for synthetic data and a demo; a real deployment would need real accounts.
 - **Free tier limits:** about 2.7 GB of memory and 2 CPU cores at most, shared Groq daily token budget
   (200,000 tokens/day) between the laptop and the live app.
+
+## UI redesign and report screenshots (Phase 9, 10 Dec 2026)
+
+- **A live LLM answer cited a policy that does not exist.** Question (as admin, LLM on): "Food court stock looks
+  low for the convention weekend. What should we order?" (14.2 s, 9,494 tokens). The answer cited
+  "POL-FC-R1 v1.2"; the citation guardrail flagged it on screen ("Cited but never retrieved (possibly
+  invented)"), as designed. The trace shows the Food Court agent never called `retrieve_policy`.
+- **The same answer generalised from one item.** The agent ran `compute_reorder` only for FC01 (order 500) and
+  then recommended 500 for FC01, FC02 and FC05. The plan's real orders are 500, 4,500 and 3,750. The number
+  check passed because 500 does appear in a tool result: the guardrail checks that numbers come from tools,
+  not that they are applied to the right item. Possible fixes (not built): let `compute_reorder` return every
+  below-reorder-point item of a department in one call, or check numbers per SKU.
+- **The citation check shortened the invented id** to "FC-R1 v1.2" in its warning: its pattern expects
+  `POL-` followed by digits. It still flagged the citation.
+- **The stockout-days metric assumes a single order per item.** With the recommended orders, 393 item-days
+  are still short (424 without), because later re-orders within the 28 days are not simulated.
+- **The UI no longer shows a "synthetic data" banner** (team decision). The data is still generated, and the
+  README, docs and report say so.

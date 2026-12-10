@@ -17,7 +17,7 @@ if str(ROOT) not in sys.path:
 
 import streamlit as st  # noqa: E402
 
-st.set_page_config(page_title="GenAI Inventory Assistant", page_icon="📦", layout="wide")
+st.set_page_config(page_title="GenAI Inventory Assistant", page_icon=":material/inventory_2:", layout="wide")
 
 
 def copy_secrets_to_env() -> None:
@@ -39,25 +39,25 @@ from app.common import current_user, ensure_ready, login_page, sidebar_user  # n
 ensure_ready()
 
 if current_user() is None:
-    st.navigation([st.Page(login_page, title="Sign in", icon="🔑")]).run()
+    st.navigation([st.Page(login_page, title="Sign in", icon=":material/login:")]).run()
 else:
     sidebar_user()
     views = ROOT / "app" / "views"
     pages = {
-        "Overview": [st.Page(views / "dashboard.py", title="Dashboard", icon="📊", default=True)],
+        "Overview": [st.Page(views / "dashboard.py", title="Dashboard", icon=":material/dashboard:", default=True)],
         "Planning": [
-            st.Page(views / "forecasts.py", title="Forecasts", icon="📈"),
-            st.Page(views / "what_if.py", title="What-if simulator", icon="🧪"),
-            st.Page(views / "priority_weights.py", title="Priority weights", icon="⚖️"),
+            st.Page(views / "forecasts.py", title="Forecasts", icon=":material/insights:"),
+            st.Page(views / "what_if.py", title="What-if simulator", icon=":material/tune:"),
+            st.Page(views / "priority_weights.py", title="Priority weights", icon=":material/balance:"),
         ],
         "Decisions": [
-            st.Page(views / "assistant.py", title="Assistant", icon="💬"),
-            st.Page(views / "approvals.py", title="Approvals", icon="✅"),
+            st.Page(views / "assistant.py", title="Assistant", icon=":material/smart_toy:"),
+            st.Page(views / "approvals.py", title="Approvals", icon=":material/task_alt:"),
         ],
         "Governance": [
-            st.Page(views / "evaluation.py", title="Evaluation", icon="🎯"),
-            st.Page(views / "audit_log.py", title="Audit log", icon="📜"),
-            st.Page(views / "data_upload.py", title="Data upload", icon="📤"),
+            st.Page(views / "evaluation.py", title="Evaluation", icon=":material/fact_check:"),
+            st.Page(views / "audit_log.py", title="Audit log", icon=":material/history:"),
+            st.Page(views / "data_upload.py", title="Data upload", icon=":material/upload_file:"),
         ],
     }
     st.navigation(pages).run()

@@ -2,7 +2,7 @@
 import streamlit as st
 from sqlalchemy.orm import Session
 
-from app.common import can_manage, current_user, dept_name, get_user_row, load_plan, refresh, synthetic_note
+from app.common import can_manage, current_user, dept_name, get_user_row, load_plan, refresh, page_header
 from inventory_ai.approvals import (PENDING, ApprovalError, approval_stats, check_can_decide, create_request,
                                     decide, list_requests)
 from inventory_ai.db.models import PurchaseRequest
@@ -10,8 +10,7 @@ from inventory_ai.db.session import engine
 from inventory_ai.inventory.priority import CRITERIA, criteria_table
 from inventory_ai.rag.documents import admin_threshold
 
-st.title("✅ Approvals")
-synthetic_note()
+page_header("Approvals", "Approve or reject purchase requests. Nothing is ordered without a human decision.")
 user = current_user()
 st.caption(f"Policy POL-002: managers approve their own department up to ₹{admin_threshold():,.0f}; above that "
            "an admin must approve. A rejection needs a reason. Every decision is audited and used to learn "
@@ -21,10 +20,10 @@ with Session(engine) as s:
     stats = approval_stats(s)
     df = list_requests(s)
 c = st.columns(4)
-c[0].metric("Pending", stats["pending"])
-c[1].metric("Approved", stats["approved"])
-c[2].metric("Rejected", stats["rejected"])
-c[3].metric("Approval rate", "–" if stats["approval_rate"] is None else f"{stats['approval_rate']:.0%}")
+c[0].metric("Pending", stats["pending"], border=True)
+c[1].metric("Approved", stats["approved"], border=True)
+c[2].metric("Rejected", stats["rejected"], border=True)
+c[3].metric("Approval rate", "–" if stats["approval_rate"] is None else f"{stats['approval_rate']:.0%}", border=True)
 
 st.subheader("Pending requests")
 pending = df[df["status"] == PENDING] if len(df) else df
@@ -36,7 +35,8 @@ for r in pending.itertuples():
         a.markdown(f"**#{r.id} · {r.item} ({r.sku})** · {dept_name(r.department)}  \n"
                    f"{r.quantity:,.0f} units · **₹{r.total_value:,.2f}** · needs **{r.required_role}** · "
                    f"by {r.created_by} via {r.source}")
-        a.caption(f"Reason: {r.reason}  \nweights {r.weights_version or '–'} · model {r.model_version or '–'}")
+        shown = lambda v: v if isinstance(v, str) and v else "–"   # empty or missing (NaN) -> dash
+        a.caption(f"Reason: {r.reason}  \nweights {shown(r.weights_version)} · model {shown(r.model_version)}")
         with Session(engine) as s:
             me = get_user_row(s)
             try:
@@ -49,8 +49,8 @@ for r in pending.itertuples():
             continue
         reason = b.text_input("Reason (required to reject)", key=f"reason_{r.id}")
         x, y = b.columns(2)
-        approve = x.button("Approve", key=f"ok_{r.id}", type="primary", use_container_width=True)
-        reject = y.button("Reject", key=f"no_{r.id}", use_container_width=True)
+        approve = x.button("Approve", key=f"ok_{r.id}", type="primary", width="stretch")
+        reject = y.button("Reject", key=f"no_{r.id}", width="stretch")
         if approve or reject:
             with Session(engine) as s:
                 try:
@@ -89,4 +89,4 @@ if can_manage():
 
 st.subheader("History")
 done = df[df["status"] != PENDING] if len(df) else df
-st.dataframe(done, hide_index=True, use_container_width=True)
+st.dataframe(done, hide_index=True, width="stretch")

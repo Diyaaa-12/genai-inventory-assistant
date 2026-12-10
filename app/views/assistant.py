@@ -1,13 +1,12 @@
 """Page 4 - Assistant: chat with the Inventory Coordinator; see the tool-call trace and policy sources."""
 import streamlit as st
 
-from app.common import current_user, refresh, synthetic_note
+from app.common import current_user, refresh, page_header
 from inventory_ai import config
 from inventory_ai.agents.coordinator import ask
 from inventory_ai.db.session import engine
 
-st.title("💬 Assistant")
-synthetic_note()
+page_header("Assistant", "Ask in plain language. The coordinator calls tools and department agents; every number comes from a tool.")
 user = current_user()
 
 use_llm = bool(config.GROQ_API_KEY) and st.toggle(
@@ -20,21 +19,23 @@ mode_note = (f"LLM: Groq {config.GROQ_MODEL} with tool calling" if use_llm
 st.caption(f"Mode: {mode_note}. Every number comes from a tool; numbers that cannot be found in tool "
            "results are flagged. The assistant can only create PENDING requests.")
 
-EXAMPLES = [
-    "Food court stock looks low for the convention weekend. What should we order?",
-    "What if attendance is 20% higher and suppliers are 2 days late? Compare all departments.",
-    "Which housekeeping items must never run out, and are any of them short?",
-    "Who has to approve an order worth 30,000 rupees?",
-    "Raise a purchase request for the top food court shortage.",
-]
+EXAMPLES = {   # short button label -> full question sent to the coordinator
+    "Convention order (Food Court)": "Food court stock looks low for the convention weekend. What should we order?",
+    "+20% visitors, 2-day delay": "What if attendance is 20% higher and suppliers are 2 days late? "
+                                  "Compare all departments.",
+    "Critical housekeeping items": "Which housekeeping items must never run out, and are any of them short?",
+    "Who approves ₹30,000?": "Who has to approve an order worth 30,000 rupees?",
+    "Raise a purchase request": "Raise a purchase request for the top food court shortage.",
+}
 
 if "chat" not in st.session_state:
     st.session_state["chat"] = []
 
+st.caption("Try an example:")
 cols = st.columns(len(EXAMPLES))
 clicked = None
-for col, q in zip(cols, EXAMPLES):
-    if col.button(q, use_container_width=True):
+for col, (label, q) in zip(cols, EXAMPLES.items()):
+    if col.button(label, help=q, width="stretch"):
         clicked = q
 
 
@@ -80,6 +81,12 @@ def show_response(r) -> None:
                             f"(effective {s['effective_date']}, relevance {s['score']:.2f})")
                 st.caption(s["text"])
 
+
+if not st.session_state["chat"]:
+    with st.chat_message("assistant"):
+        st.markdown("Hello! I'm the **Inventory Coordinator**. Ask me what to order before an event, what happens "
+                    "if visitors or delays change, or what a policy says. I hand department questions to the "
+                    "Food Court, Housekeeping and Facility Maintenance agents and show every tool I use.")
 
 for q, r in st.session_state["chat"]:
     with st.chat_message("user"):

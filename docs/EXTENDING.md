@@ -90,31 +90,33 @@ register(Tool("get_excess_inventory", get_excess_inventory.__doc__, GetExcessIn,
 """Page 10 - Suppliers: how reliable each supplier is (quoted vs real lead time)."""
 import streamlit as st
 
-from app.common import load_table, synthetic_note
+from app.common import load_table, page_header
 from inventory_ai.forecasting.lead_time import lead_time_stats
 
-st.title("🚚 Suppliers")
-synthetic_note()
+page_header("Suppliers", "How reliable each supplier is: quoted vs real lead time.")
 
 deliveries = load_table("SELECT * FROM deliveries", dates=("order_date", "delivered_date"))
 suppliers = load_table("SELECT * FROM suppliers")
 stats = lead_time_stats(deliveries, suppliers)
 stats["late_by_days"] = (stats["mean"] - stats["quoted"]).round(2)   # average days later than promised
-st.dataframe(stats.round(2), hide_index=True, use_container_width=True)
+st.dataframe(stats.round(2), hide_index=True, width="stretch")
 st.bar_chart(stats.set_index("name")["late_by_days"])
 ```
 
 **Step 2.** In `app/streamlit_app.py`, add it to a group of `pages`:
 
 ```python
-            st.Page(views / "suppliers.py", title="Suppliers", icon="🚚"),
+            st.Page(views / "suppliers.py", title="Suppliers", icon=":material/local_shipping:"),
 ```
 
 **Step 3.** In `tests/test_app.py`, change `test_there_are_nine_pages` to expect 10.
 
 - Use the cached loaders in `app/common.py` (`load_plan`, `load_forecasts`, `load_table`, `load_ranked`) so the
   page stays fast. After changing data, call `refresh()`.
-- Show `synthetic_note()` on every page.
+- Start every page with `page_header(title, one-line purpose)` so all pages look the same. Icons use
+  Material names, e.g. `:material/local_shipping:` (search at fonts.google.com/icons).
+- Colours and fonts come from `.streamlit/config.toml`; do not add styling code to pages.
+- Use `st.metric(..., border=True)` for numbers and `st.container(border=True)` for a card section.
 - Restrict a page section by role with `can_manage()` or `current_user()["role"] == "admin"`.
 
 **Result (tried):** `tests/test_app.py` 21 passed. The new page is rendered automatically as admin and as viewer.

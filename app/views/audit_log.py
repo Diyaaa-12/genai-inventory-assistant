@@ -5,12 +5,11 @@ import pandas as pd
 import streamlit as st
 from sqlalchemy.orm import Session
 
-from app.common import synthetic_note
+from app.common import page_header
 from inventory_ai.audit import read_log
 from inventory_ai.db.session import engine
 
-st.title("📜 Audit log")
-synthetic_note()
+page_header("Audit log", "Every answer, request, decision, import and retraining, with who did it and when.")
 st.caption("Append-only: the app has no function to edit or delete entries.")
 
 with Session(engine) as s:
@@ -32,6 +31,6 @@ if user:
     keep &= log["user"].isin(user)
 view = log[keep].head(limit)
 
-st.dataframe(view.drop(columns=["details"]), hide_index=True, use_container_width=True)
+st.dataframe(view.drop(columns=["details"]), hide_index=True, width="stretch")
 entry = st.selectbox("Show details of entry", view["id"])
 st.json(json.loads(view.set_index("id").loc[entry, "details"]))

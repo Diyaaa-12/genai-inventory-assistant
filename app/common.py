@@ -1,4 +1,4 @@
-"""Shared helpers for every Streamlit page: first-run setup, login, cached data, labels.
+"""Shared helpers for every Streamlit page: first-run setup, login, page header, cached data.
 
 Why this file exists: pages stay short and only do layout. All data comes from the
 inventory_ai core through the cached loaders below. Caching (st.cache_data with a
@@ -28,7 +28,7 @@ def ensure_ready() -> bool:
     """If there is no data or no trained model yet: seed, train, add synthetic decision history."""
     if is_ready(engine):
         return True
-    with st.spinner("First start: generating synthetic data and training models (about 1-2 minutes)..."):
+    with st.spinner("First start: preparing data and training the models (about 1-2 minutes)..."):
         bootstrap(engine)
     return True
 
@@ -48,44 +48,67 @@ def get_user_row(session: Session) -> User:
     return session.scalar(select(User).where(User.username == current_user()["username"]))
 
 
+DEMO_ACCOUNTS = [   # (username, password, role shown on the sign-in page): demo accounts only
+    ("admin", "admin123", "Admin: approves any order"),
+    ("fc_manager", "fc123", "Food Court manager"),
+    ("hk_manager", "hk123", "Housekeeping manager"),
+    ("fm_manager", "fm123", "Facility Maintenance manager"),
+    ("viewer", "viewer123", "Read-only"),
+]
+FEATURES = [   # (Material icon, title, one line): what the app does, shown next to the sign-in form
+    ("insights", "Event-aware forecasts", "footfall and item demand for the next 28 days, with a likely range"),
+    ("inventory_2", "Reorder plan", "safety stock, reorder point and order quantity for every item"),
+    ("smart_toy", "AI assistant", "answers with numbers from tools and cites the complex's policies"),
+    ("verified_user", "Human approval", "the assistant only drafts requests; managers approve them"),
+]
+
+
 def login_page() -> None:
-    st.title("GenAI Inventory Assistant")
-    st.caption("Inventory and demand planning for a multi-purpose commercial complex")
-    st.info(config.SYNTHETIC_LABEL, icon="ℹ️")
-    left, right = st.columns([1, 1])
-    with left.form("login"):
-        st.subheader("Sign in")
-        username = st.text_input("Username")
-        password = st.text_input("Password", type="password")
-        if st.form_submit_button("Sign in", type="primary"):
-            with Session(engine) as s:
-                user = authenticate(s, username.strip(), password)
-                if user:
-                    st.session_state["user"] = {"username": user.username, "role": user.role,
-                                                "department_code": user.department_code}
-                    st.rerun()
-            st.error("Wrong username or password.")
-    right.markdown(
-        "**Demo accounts** (demo only)\n\n"
-        "| Username | Password | Role |\n|---|---|---|\n"
-        "| admin | admin123 | admin |\n| fc_manager | fc123 | Food Court manager |\n"
-        "| hk_manager | hk123 | Housekeeping manager |\n| fm_manager | fm123 | Maintenance manager |\n"
-        "| viewer | viewer123 | read-only |")
+    left, right = st.columns([1.2, 1], gap="large", vertical_alignment="center")
+    with left:
+        st.badge("Mall · Food court · Cinema · Convention hall", icon=":material/apartment:")
+        st.title("GenAI Inventory Assistant")
+        st.markdown("Plan stock for **Food Court**, **Housekeeping** and **Facility Maintenance** around "
+                    "conventions, film releases and festivals.")
+        for icon, title, text in FEATURES:
+            st.markdown(f":material/{icon}: **{title}**: {text}")
+    with right:
+        with st.form("login", border=True):
+            st.subheader("Sign in")
+            username = st.text_input("Username", placeholder="e.g. admin")
+            password = st.text_input("Password", type="password")
+            if st.form_submit_button("Sign in", type="primary", icon=":material/login:", width="stretch"):
+                with Session(engine) as s:
+                    user = authenticate(s, username.strip(), password)
+                    if user:
+                        st.session_state["user"] = {"username": user.username, "role": user.role,
+                                                    "department_code": user.department_code}
+                        st.rerun()
+                st.error("Wrong username or password.")
+        with st.expander("Demo accounts", icon=":material/key:"):
+            st.dataframe(pd.DataFrame(DEMO_ACCOUNTS, columns=["Username", "Password", "Role"]),
+                         hide_index=True, width="stretch")
+
+
+ROLE_LABEL = {"admin": "Admin", "dept_manager": "Manager", "viewer": "Viewer"}
 
 
 def sidebar_user() -> None:
+    """Who is signed in, the data date, and a sign-out button, below the page menu."""
     u = current_user()
-    dept = f" · {config.DEPARTMENTS[u['department_code']]}" if u["department_code"] else ""
-    st.sidebar.markdown(f"Signed in as **{u['username']}**  \n`{u['role']}`{dept}")
-    if st.sidebar.button("Sign out"):
-        st.session_state.pop("user", None)
-        st.rerun()
-    st.sidebar.caption("All data is synthetic (seed 42). 'Today' in the data is "
-                       f"{config.HISTORY_END:%d %b %Y}.")
+    with st.sidebar:
+        dept = f" · {config.DEPARTMENTS[u['department_code']]}" if u["department_code"] else ""
+        st.markdown(f":material/account_circle: **{u['username']}**  \n{ROLE_LABEL.get(u['role'], u['role'])}{dept}")
+        st.caption(f"Data as of {config.HISTORY_END:%d %b %Y}")
+        if st.button("Sign out", icon=":material/logout:", width="stretch"):
+            st.session_state.pop("user", None)
+            st.rerun()
 
 
-def synthetic_note() -> None:
-    st.caption(f"⚠️ {config.SYNTHETIC_LABEL}")
+def page_header(title: str, subtitle: str) -> None:
+    """The same header on every page: a title and one line saying what the page is for."""
+    st.title(title)
+    st.caption(subtitle)
 
 
 def can_manage() -> bool:

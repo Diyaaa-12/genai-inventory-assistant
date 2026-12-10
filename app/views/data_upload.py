@@ -3,14 +3,13 @@ import pandas as pd
 import streamlit as st
 from sqlalchemy.orm import Session
 
-from app.common import can_manage, current_user, refresh, synthetic_note
+from app.common import can_manage, current_user, refresh, page_header
 from inventory_ai import config
 from inventory_ai.audit import log_event
 from inventory_ai.data.csv_import import REQUIRED, import_inventory, import_usage, known_skus, validate_csv
 from inventory_ai.db.session import engine
 
-st.title("📤 Data upload")
-synthetic_note()
+page_header("Data upload", "Import daily usage or current stock from a CSV file; every row is checked first.")
 st.markdown("Upload a **usage** file (daily consumption) or an **inventory** file (current stock). Each row is "
             "checked by a pydantic model, then the whole table is checked for duplicates and unknown items. "
             "Nothing is saved unless the whole file passes (policy POL-010).")
@@ -34,10 +33,10 @@ if file is not None:
         result = validate_csv(df, kind, known_skus(s))
     if not result.ok:
         st.error(f"❌ {len(result.errors)} problem(s) found. Nothing was imported.")
-        st.dataframe(pd.DataFrame({"problem": result.errors}), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame({"problem": result.errors}), hide_index=True, width="stretch")
         st.stop()
     st.success(f"✅ {len(result.clean)} rows passed validation.")
-    st.dataframe(result.clean.head(20), hide_index=True, use_container_width=True)
+    st.dataframe(result.clean.head(20), hide_index=True, width="stretch")
     if not can_manage():
         st.info("🔒 Viewers can validate files but not import them.")
         st.stop()

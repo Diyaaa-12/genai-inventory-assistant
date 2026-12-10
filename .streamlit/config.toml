@@ -1,0 +1,26 @@
+# Streamlit settings for the whole app (also used by Streamlit Community Cloud).
+# Why this file exists: one place for the look of every page, so pages contain no styling code.
+# Colours: a calm light page, a dark navy sidebar, and one blue accent that matches the charts (app/charts.py).
+
+[client]
+toolbarMode = "minimal"          # hide the developer "Deploy" menu for users
+
+[theme]
+base = "light"
+primaryColor = "#1f6fcf"          # buttons, links, focused inputs (blue, white text stays readable)
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f6fb"   # inputs, table headers
+textColor = "#1b2433"
+borderColor = "#dfe5ee"
+showWidgetBorder = true
+baseRadius = "medium"             # rounded corners on cards, buttons and inputs
+metricValueFontSize = "1.9rem"
+dataframeHeaderBackgroundColor = "#f3f6fb"
+chartCategoricalColors = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+
+[theme.sidebar]
+backgroundColor = "#0f1e36"       # dark navy navigation
+secondaryBackgroundColor = "#1a2d4d"
+textColor = "#e8eef7"
+primaryColor = "#6fb1ff"          # lighter blue: readable on navy
+borderColor = "#24395c"

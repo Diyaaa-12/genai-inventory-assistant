@@ -34,7 +34,7 @@ forecast demand from footfall, so ordering rises before the busy days.
 
 **4. Why is the data synthetic?**
 We had no access to a real complex's records. The generator (`data/generate.py`, seed 42) follows the causal chain
-in the deck. Every page shows a "SYNTHETIC DATA" label. Our accuracy numbers show the pipeline works; they are not
+in the deck. The README, docs and report state it clearly. Our accuracy numbers show the pipeline works; they are not
 proof it would work on real data.
 
 **5. What is the demo scenario?**

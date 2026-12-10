@@ -6,11 +6,10 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from app.charts import SERIES, STATUS, band_chart, style
-from app.common import dept_name, load_backtest, load_forecasts, load_table, synthetic_note
+from app.common import dept_name, load_backtest, load_forecasts, load_table, page_header
 from inventory_ai import config
 
-st.title("📈 Forecasts")
-synthetic_note()
+page_header("Forecasts", "Footfall and item demand for the next 28 days, how accurate the models are, and why a forecast is what it is.")
 
 fc = load_forecasts()
 items = load_table("SELECT id, sku, name, department_code, unit FROM items ORDER BY id")
@@ -33,7 +32,7 @@ with tab_ff:
             fig.add_trace(go.Scatter(x=days, y=[f["p90"].max() * 1.05] * len(days), mode="markers", name=label,
                                      marker=dict(symbol="triangle-down" if kind == "convention" else "star",
                                                  size=10, color="#666666")))
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
     st.caption(f"Model {f['model_version'].iloc[0]}: Prophet with weekly and yearly seasonality; festivals, "
                "convention days and film releases are passed as known holidays. The shaded band is the "
                "80% interval (P10 to P90).")
@@ -51,12 +50,12 @@ with tab_item:
     color = {"FC": SERIES[0], "HK": SERIES[1], "FM": SERIES[2]}[dept]
     st.plotly_chart(band_chart(f["date"], f["p10"], f["p50"], f["p90"], item["name"], color,
                                hist["date"], hist["quantity"], unit=item["unit"] + " per day"),
-                    use_container_width=True)
+                    width="stretch")
     m1, m2, m3 = st.columns(3)
-    m1.metric("Next 7 days (P50)", f"{f['p50'].head(7).sum():,.0f} {item['unit']}")
-    m2.metric("Next 28 days (P50)", f"{f['p50'].sum():,.0f} {item['unit']}")
+    m1.metric("Next 7 days (P50)", f"{f['p50'].head(7).sum():,.0f} {item['unit']}", border=True)
+    m2.metric("Next 28 days (P50)", f"{f['p50'].sum():,.0f} {item['unit']}", border=True)
     peak = f.loc[f["p50"].idxmax()]
-    m3.metric("Peak day", f"{peak['date']:%a %d %b}", f"{peak['p50']:,.0f} {item['unit']}", delta_color="off")
+    m3.metric("Peak day", f"{peak['date']:%a %d %b}", f"{peak['p50']:,.0f} {item['unit']}", delta_color="off", delta_arrow="off", border=True)
 
 # ---------------------------------------------------------------- accuracy
 with tab_acc:
@@ -64,18 +63,18 @@ with tab_acc:
                 "fold. WAPE = Σ|actual − forecast| / Σ actual (lower is better).")
     table = bt[bt["level"] != "item"].pivot_table(index=["target", "key"], columns="method", values="wape") * 100
     table = table.rename(index=lambda k: dept_name(k) if k in config.DEPARTMENTS else k)
-    st.dataframe(table.round(1), use_container_width=True,
+    st.dataframe(table.round(1), width="stretch",
                  column_config={c: st.column_config.NumberColumn(c, format="%.1f %%") for c in table.columns})
     per_item = bt[bt["level"] == "item"].pivot(index="key", columns="method", values="wape")
     per_item["XGBoost beats best baseline"] = per_item["xgboost"] < per_item[["seasonal_naive",
                                                                             "moving_avg_28"]].min(axis=1)
     losers = per_item.index[~per_item["XGBoost beats best baseline"]].tolist()
     if losers:
-        st.warning(f"⚠️ Honest result: XGBoost does **not** beat the best baseline for {', '.join(losers)}.")
+        st.warning(f"XGBoost does **not** beat the best baseline for {', '.join(losers)}.")
     fig = go.Figure()
     for i, m in enumerate(["xgboost", "moving_avg_28", "seasonal_naive"]):
         fig.add_trace(go.Bar(x=per_item.index, y=per_item[m] * 100, name=m, marker_color=SERIES[i]))
-    st.plotly_chart(style(fig, y_title="WAPE %").update_layout(barmode="group"), use_container_width=True)
+    st.plotly_chart(style(fig, y_title="WAPE %").update_layout(barmode="group"), width="stretch")
     cov = bt[(bt["level"] == "overall") & bt["interval_coverage"].notna()]
     st.caption("P10–P90 coverage (ideal 80%): " + ", ".join(f"{r.target} {r.interval_coverage:.0%}"
                                                             for r in cov.itertuples()))
@@ -101,11 +100,11 @@ with tab_shap:
         orientation="h", marker_color=[STATUS["critical"] if v < 0 else SERIES[0] for v in c["contribution_units"]],
         hovertemplate="%{y}<br>%{x:+,.1f} units<extra></extra>"))
     st.plotly_chart(style(fig, height=420, x_title="effect on forecast (units)").update_layout(hovermode="closest"),
-                    use_container_width=True)
+                    width="stretch")
     st.caption("Blue = pushes the forecast up, red = pushes it down. Values are SHAP contributions from the P50 "
                "model, converted to units of this item.")
     meta = json.loads((latest_model_dir("demand_xgb") / "meta.json").read_text())
     imp = pd.Series(meta["feature_importance"]).sort_values()
     fig = go.Figure(go.Bar(x=imp.values, y=imp.index, orientation="h", marker_color=SERIES[0]))
     st.markdown("**Global feature importance** (mean |SHAP| across all items and forecast days)")
-    st.plotly_chart(style(fig, height=380).update_layout(hovermode="closest"), use_container_width=True)
+    st.plotly_chart(style(fig, height=380).update_layout(hovermode="closest"), width="stretch")
