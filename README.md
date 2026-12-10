@@ -28,8 +28,8 @@ End-semester project. The approved proposal deck is `docs/reference/GenAI-Invent
 
 **https://genai-inventory-assistant-dpbc8ahndequuthwahjorl.streamlit.app** (Streamlit Community Cloud)
 
-- **Sign in** with a demo user (below). The app sleeps when unused, so the first visit can take about a minute to
-  wake it.
+- **Sign in** with a demo user (below). The app sleeps when unused. Waking it seeds and trains again, which
+  took about 13 minutes on the free server, so open it at least 15 minutes before a demo.
 - **Data resets** to the synthetic starting point after a restart.
 
 Deploy settings: repository `Diyaaa-12/genai-inventory-assistant`, branch `main`, main file

@@ -119,7 +119,8 @@ Recorded honestly as they are found, phase by phase.
   when Streamlit restarts or wakes the app; it then regenerates the same synthetic data and retrains on first
   open (forecasts are reproducible). Requests, approvals and audit entries made on the live app are lost then.
   A permanent copy would set DATABASE_URL to a hosted PostgreSQL database (no code change).
-- **The app sleeps after a few days without visitors**; open it once before a demo so it is awake and trained.
+- **The app sleeps after a few days without visitors**; open it at least 15 minutes before a demo. Waking it
+  on 10 Dec 2026 took about 13 minutes of seeding and training on the free server (about 1 minute on our laptop).
 - **The demo passwords are shown on the public sign-in page**, so anyone with the link can sign in, also as
   admin. Acceptable for synthetic data and a demo; a real deployment would need real accounts.
 - **Free tier limits:** about 2.7 GB of memory and 2 CPU cores at most, shared Groq daily token budget

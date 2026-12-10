@@ -28,7 +28,7 @@ def ensure_ready() -> bool:
     """If there is no data or no trained model yet: seed, train, add synthetic decision history."""
     if is_ready(engine):
         return True
-    with st.spinner("First start: preparing data and training the models (about 1-2 minutes)..."):
+    with st.spinner("First start: preparing data and training the models (about 1 minute on a laptop, up to 15 on the free cloud server)."):
         bootstrap(engine)
     return True
 
