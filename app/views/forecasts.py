@@ -5,7 +5,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from app.charts import SERIES, STATUS, band_chart, style
+from app.charts import SERIES, STATUS, band_chart, ink, style
 from app.common import dept_name, load_backtest, load_forecasts, load_table, page_header
 from inventory_ai import config
 
@@ -31,7 +31,7 @@ with tab_ff:
         if len(days):
             fig.add_trace(go.Scatter(x=days, y=[f["p90"].max() * 1.05] * len(days), mode="markers", name=label,
                                      marker=dict(symbol="triangle-down" if kind == "convention" else "star",
-                                                 size=10, color="#666666")))
+                                                 size=10, color=ink("muted"))))
     st.plotly_chart(fig, width="stretch")
     st.caption(f"Model {f['model_version'].iloc[0]}: Prophet with weekly and yearly seasonality; festivals, "
                "convention days and film releases are passed as known holidays. The shaded band is the "
