@@ -7,7 +7,7 @@ registry the agents use, so validation, role checks and department scope are wri
 
 Design choices:
   - Stateless: a login returns a signed token (inventory_ai.auth.create_token), so any
-    number of API copies can run behind a load balancer (docker-compose, SCALING.md).
+    number of API copies can run behind a load balancer (docker-compose.yml, deploy/nginx.conf).
   - Read endpoints call tools; writes (requests, decisions) go through approvals.py, which
     keeps the human-approval rule and writes the audit log.
   - POST /tools/{name} runs ANY registered tool, so a tool added on exam day is in the API
