@@ -1,26 +1,50 @@
 # Streamlit settings for the whole app (also used by Streamlit Community Cloud).
 # Why this file exists: one place for the look of every page, so pages contain no styling code.
-# Colours: a calm light page, a dark navy sidebar, and one blue accent that matches the charts (app/charts.py).
+# Two themes: light (default, Clean Light SaaS palette) and dark (deep slate page, navy sidebar). Both use a
+# blue accent that matches the charts (app/charts.py). Because both [theme.light] and [theme.dark] are defined,
+# the menu (top right, ⋮) shows a theme switcher: Light / Dark / System. "System" follows the OS setting.
 
 [client]
-toolbarMode = "minimal"          # hide the developer "Deploy" menu for users
+toolbarMode = "viewer"           # hide developer options (Deploy, Rerun, Clear cache); keep the ⋮ menu
+                                 # with its Light / Dark / System theme picker
 
+# ---------------------------------------------------------------- shared by both themes
 [theme]
-base = "light"
-primaryColor = "#1f6fcf"          # buttons, links, focused inputs (blue, white text stays readable)
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f3f6fb"   # inputs, table headers
-textColor = "#1b2433"
-borderColor = "#dfe5ee"
 showWidgetBorder = true
 baseRadius = "medium"             # rounded corners on cards, buttons and inputs
 metricValueFontSize = "1.9rem"
-dataframeHeaderBackgroundColor = "#f3f6fb"
-chartCategoricalColors = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 
-[theme.sidebar]
-backgroundColor = "#0f1e36"       # dark navy navigation
-secondaryBackgroundColor = "#1a2d4d"
+# ---------------------------------------------------------------- light (Clean Light design system)
+# Native Streamlit colours. Detailed component styling (cards, inputs, active nav item) is in app/styles/theme_light.css.
+[theme.light]
+primaryColor = "#3B82F6"          # buttons, links, focus (hover #2563EB is set in theme_light.css)
+backgroundColor = "#F8FAFC"       # main background; cards and inputs are white (theme_light.css)
+secondaryBackgroundColor = "#F1F5F9"
+textColor = "#0F172A"
+borderColor = "#E2E8F0"
+dataframeHeaderBackgroundColor = "#F1F5F9"
+chartCategoricalColors = ["#3B82F6", "#8B5CF6", "#0EA5E9", "#16A34A", "#F59E0B", "#DC2626", "#6366F1", "#EC4899"]
+
+[theme.light.sidebar]
+backgroundColor = "#F1F5F9"       # light slate navigation
+secondaryBackgroundColor = "#E2E8F0"
+textColor = "#0F172A"
+primaryColor = "#2563EB"
+borderColor = "#E2E8F0"
+
+# ---------------------------------------------------------------- dark
+[theme.dark]
+primaryColor = "#4c9aff"          # brighter blue so it reads on a dark page
+backgroundColor = "#0e1420"
+secondaryBackgroundColor = "#182131"
+textColor = "#e6ebf2"
+borderColor = "#2a3547"
+dataframeHeaderBackgroundColor = "#182131"
+chartCategoricalColors = ["#4c9aff", "#ff8a4c", "#1dd1a1", "#ffc233", "#f78fb8", "#3cc84f", "#9580ff", "#ff6b6b"]
+
+[theme.dark.sidebar]
+backgroundColor = "#081120"       # a deeper navy than the page, so the menu still stands apart
+secondaryBackgroundColor = "#13213a"
 textColor = "#e8eef7"
-primaryColor = "#6fb1ff"          # lighter blue: readable on navy
-borderColor = "#24395c"
+primaryColor = "#6fb1ff"
+borderColor = "#1f3150"
