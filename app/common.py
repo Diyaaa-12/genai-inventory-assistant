@@ -93,12 +93,72 @@ def login_page() -> None:
 ROLE_LABEL = {"admin": "Admin", "dept_manager": "Manager", "viewer": "Viewer"}
 
 
-def sidebar_user() -> None:
-    """Who is signed in, the data date, and a sign-out button, below the page menu."""
+@st.cache_data(ttl=TTL, show_spinner=False)
+def sidebar_status(role: str, department_code: str | None) -> dict:
+    """Live numbers for the sidebar, scoped to what this user looks after.
+
+    Managers see their own department; admins and viewers see the whole complex.
+    'to_decide' counts only pending requests this user is allowed to approve (POL-002)."""
+    plan = load_plan()
+    if department_code:
+        plan = plan[plan["department_code"] == department_code]
+    pending = pd.read_sql("SELECT pr.required_role, i.department_code FROM purchase_requests pr "
+                          "JOIN items i ON i.id = pr.item_id WHERE pr.status = 'PENDING'", engine)
+    if role == "admin":
+        to_decide = len(pending)
+    elif role == "dept_manager":
+        to_decide = int(((pending["department_code"] == department_code)
+                         & (pending["required_role"] == "dept_manager")).sum())
+    else:
+        to_decide = 0
+    events = pd.read_sql("SELECT date, name FROM calendar_events WHERE date > :d ORDER BY date LIMIT 1", engine,
+                         params={"d": config.HISTORY_END.isoformat()}, parse_dates=["date"])
+    next_event = None
+    if len(events):
+        e = events.iloc[0]
+        next_event = {"name": e["name"].split(" (day")[0],
+                      "days": (e["date"] - pd.Timestamp(config.HISTORY_END)).days}
+    return {"below": int(plan["below_reorder_point"].sum()), "items": len(plan),
+            "order_value": float(plan["order_value"].sum()), "pending": len(pending),
+            "to_decide": to_decide, "next_event": next_event}
+
+
+def approvals_title() -> str:
+    """Menu label for the Approvals page, with a live count of requests waiting for this user."""
     u = current_user()
+    n = sidebar_status(u["role"], u["department_code"])["to_decide"]
+    return f"Approvals ({n})" if n else "Approvals"
+
+
+def sidebar_user(approvals_page: st.Page | None = None) -> None:
+    """Below the page menu: who is signed in, a live status panel for their scope, sign out."""
+    u = current_user()
+    status = sidebar_status(u["role"], u["department_code"])
+    scope = config.DEPARTMENTS[u["department_code"]] if u["department_code"] else "All departments"
     with st.sidebar:
-        dept = f" · {config.DEPARTMENTS[u['department_code']]}" if u["department_code"] else ""
-        st.markdown(f":material/account_circle: **{u['username']}**  \n{ROLE_LABEL.get(u['role'], u['role'])}{dept}")
+        st.markdown(f":material/account_circle: **{u['username']}**  \n{ROLE_LABEL.get(u['role'], u['role'])}"
+                    f" · {scope}")
+
+        with st.container(border=True):
+            st.caption(f"**Today** · {scope}")
+            if status["below"]:
+                st.badge(f"{status['below']} of {status['items']} items below reorder point",
+                         icon=":material/warning:", color="orange")
+                st.caption(f"Recommended orders ₹{status['order_value']:,.0f}")
+            else:
+                st.badge("All items above reorder point", icon=":material/check_circle:", color="green")
+            if u["role"] == "viewer":
+                st.badge(f"{status['pending']} pending approvals", icon=":material/pending_actions:", color="gray")
+            elif status["to_decide"] and approvals_page is not None:
+                st.page_link(approvals_page, label=f"{status['to_decide']} waiting for your decision",
+                             icon=":material/pending_actions:")
+            else:
+                st.badge("Nothing waiting for you", icon=":material/task_alt:", color="green")
+            if status["next_event"]:
+                ev, days = status["next_event"], status["next_event"]["days"]
+                when = "tomorrow" if days == 1 else f"in {days} days"
+                st.badge(f"{ev['name']} {when}", icon=":material/event:", color="blue")
+
         st.caption(f"Data as of {config.HISTORY_END:%d %b %Y}")
         if st.button("Sign out", icon=":material/logout:", width="stretch"):
             st.session_state.pop("user", None)
