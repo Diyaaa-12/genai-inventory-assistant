@@ -3,7 +3,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from app.charts import DEPT_COLOR, STATUS, style
+from app.charts import DEPT_COLOR, STATUS, ink, style
 from app.common import dept_name, load_forecasts, load_plan, load_ranked, load_table, page_header
 from inventory_ai import config
 
@@ -52,7 +52,7 @@ for col, (code, name) in zip(cols, config.DEPARTMENTS.items()):
                       " / reorder point %{customdata[1]:,.0f}<extra></extra>"))
     fig.add_vline(x=100, line_dash="dot", line_color=STATUS["critical"],
                   annotation_text="reorder point", annotation_position="bottom right",
-                  annotation_font_color="#666666")
+                  annotation_font_color=ink("muted"))
     style(fig, height=300, x_title="% of reorder point")
     fig.update_layout(hovermode="closest", margin=dict(t=30))
     with col.container(border=True):
