@@ -33,16 +33,24 @@ def copy_secrets_to_env() -> None:
 
 
 copy_secrets_to_env()
+st.html(ROOT / "app" / "styles" / "motion.css")   # smooth sidebar slide, hover and light/dark cross-fade (motion only)
+from app.charts import is_dark  # noqa: E402
 
-from app.common import current_user, ensure_ready, login_page, sidebar_user  # noqa: E402
+if not is_dark():   # Clean Light design system (cards, inputs, chat bubbles); dark uses config.toml only
+    st.html(ROOT / "app" / "styles" / "theme_light.css")
+
+from app.common import approvals_title, current_user, ensure_ready, login_page, sidebar_user  # noqa: E402
 
 ensure_ready()
 
 if current_user() is None:
     st.navigation([st.Page(login_page, title="Sign in", icon=":material/login:")]).run()
 else:
-    sidebar_user()
     views = ROOT / "app" / "views"
+    # The sidebar is rebuilt on every run: the Approvals label carries a live count of requests waiting
+    # for this user, and the status panel below the menu is scoped to their department (app/common.py).
+    approvals = st.Page(views / "approvals.py", title=approvals_title(), icon=":material/task_alt:",
+                        url_path="approvals")
     pages = {
         "Overview": [st.Page(views / "dashboard.py", title="Dashboard", icon=":material/dashboard:", default=True)],
         "Planning": [
@@ -52,7 +60,7 @@ else:
         ],
         "Decisions": [
             st.Page(views / "assistant.py", title="Assistant", icon=":material/smart_toy:"),
-            st.Page(views / "approvals.py", title="Approvals", icon=":material/task_alt:"),
+            approvals,
         ],
         "Governance": [
             st.Page(views / "evaluation.py", title="Evaluation", icon=":material/fact_check:"),
@@ -60,4 +68,6 @@ else:
             st.Page(views / "data_upload.py", title="Data upload", icon=":material/upload_file:"),
         ],
     }
-    st.navigation(pages).run()
+    page = st.navigation(pages)
+    sidebar_user(approvals)
+    page.run()
