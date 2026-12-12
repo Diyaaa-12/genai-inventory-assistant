@@ -4,18 +4,39 @@ Colour rules (validated reference palette): categorical hues are used in a fixed
 order (blue, orange, aqua, ...) and follow the entity, never its rank. Status
 colours (good / warning / critical) are reserved for alerts and always appear with
 an icon and a text label, never colour alone. One y-axis per chart.
+
+Light and dark theme: chart backgrounds are transparent, and text, grid and the neutral
+"history" grey come from ink(), which reads the theme the viewer picked (st.context.theme).
 """
 from __future__ import annotations
 
 import plotly.graph_objects as go
+import streamlit as st
 
 from inventory_ai import config
 
-SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+SERIES = ["#3B82F6", "#8B5CF6", "#0EA5E9", "#16A34A", "#F59E0B", "#DC2626", "#6366F1", "#EC4899"]
 # One fixed colour per department, in config order (FC blue, HK orange, FM aqua; a 4th gets yellow).
 DEPT_COLOR = {code: SERIES[i] for i, code in enumerate(config.DEPARTMENTS)}
-STATUS = {"good": "#0aac23", "warning": "#fbb315", "critical": "#dc3c3d"}
-TEXT, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
+STATUS = {"good": "#16A34A", "warning": "#F59E0B", "critical": "#DC2626"}
+INK = {   # text, muted text, grid lines, neutral marks (history line, "available" bars)
+    "light": {"text": "#0F172A", "muted": "#64748B", "grid": "#E2E8F0", "neutral": "#94A3B8"},
+    "dark": {"text": "#e6ebf2", "muted": "#9aa6b8", "grid": "#2a3547", "neutral": "#7d8899"},
+}
+
+
+def is_dark() -> bool:
+    """True when the viewer uses the dark theme (picked in the ⋮ menu). Unknown (first load, tests) counts
+    as light. st.context.theme can be one run behind right after a switch (Streamlit issue #11920)."""
+    try:
+        return st.context.theme.type == "dark"
+    except Exception:   # no browser session (e.g. a plain script)
+        return False
+
+
+def ink(name: str) -> str:
+    """A neutral chart colour for the current theme: 'text', 'muted', 'grid' or 'neutral'."""
+    return INK["dark" if is_dark() else "light"][name]
 
 
 def rgba(hex_color: str, alpha: float) -> str:
@@ -27,13 +48,15 @@ def rgba(hex_color: str, alpha: float) -> str:
 def style(fig: go.Figure, height: int = 360, y_title: str | None = None, x_title: str | None = None) -> go.Figure:
     """Recessive grid, legend on top, hover on, thin marks."""
     fig.update_layout(
-        height=height, margin=dict(l=10, r=10, t=40, b=10), plot_bgcolor="white", paper_bgcolor="white",
-        font=dict(color=TEXT, size=13), hovermode="x unified",
+        height=height, margin=dict(l=10, r=10, t=40, b=10), plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="rgba(0,0,0,0)", font=dict(color=ink("text"), size=13), hovermode="x unified",
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title_text=""),
         bargap=0.35,
     )
-    fig.update_xaxes(showgrid=False, linecolor=GRID, title_text=x_title, tickfont=dict(color=MUTED))
-    fig.update_yaxes(gridcolor=GRID, zeroline=False, title_text=y_title, tickfont=dict(color=MUTED))
+    fig.update_xaxes(showgrid=False, linecolor=ink("grid"), title_text=x_title,
+                     tickfont=dict(color=ink("muted")))
+    fig.update_yaxes(gridcolor=ink("grid"), zeroline=False, title_text=y_title,
+                     tickfont=dict(color=ink("muted")))
     return fig
 
 
@@ -43,7 +66,7 @@ def band_chart(dates, p10, p50, p90, name: str, color: str = SERIES[0],
     fig = go.Figure()
     if history is not None:
         fig.add_trace(go.Scatter(x=history_dates, y=history, name="Actual (history)", mode="lines",
-                                 line=dict(color="#9c9c9c", width=2)))
+                                 line=dict(color=ink("neutral"), width=2)))
     fig.add_trace(go.Scatter(x=list(dates) + list(dates)[::-1], y=list(p90) + list(p10)[::-1], fill="toself",
                              fillcolor=rgba(color, 0.18), line=dict(width=0), name="P10–P90 range",
                              hoverinfo="skip"))
