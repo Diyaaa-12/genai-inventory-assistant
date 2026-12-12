@@ -20,8 +20,6 @@ Maintenance (FM).
 | Kartikey Jaiswal | 2400291520132 |
 | Avinash Kumar | 2400291520079 |
 
-**Teammates: start with [`CONTRIBUTING.md`](CONTRIBUTING.md)** (reading order, setup, how to make a change).
-
 End-semester project. The approved proposal deck is `docs/reference/GenAI-Inventory-Assistant-Final.pptx`.
 
 ## Live app
@@ -65,8 +63,6 @@ top-level secrets into environment variables before `inventory_ai/config.py` rea
 | Policy retrieval | hit@1 **95 %**, hit@3 100 % (20 questions we wrote) |
 | Load test | Docker: 3 API containers + PostgreSQL, 50 users: 19 requests/s, median 0.16 s, 0 failures |
 | Tests | 88 pytest tests |
-
-Details and limits: `docs/MODEL_RESULTS.md`, `docs/LOAD_TEST.md`, `docs/LIMITATIONS.md`.
 
 ## Quick start (Windows, PowerShell)
 
@@ -140,7 +136,7 @@ docker compose up --build --scale api=3    # three API containers behind nginx
 ## Load test
 
 ```powershell
-python loadtest/run_matrix.py              # results in loadtest/results/, write-up in docs/LOAD_TEST.md
+python loadtest/run_matrix.py              # results in loadtest/results/
 ```
 
 ## Project structure
@@ -155,27 +151,14 @@ inventory_ai/        core library, no UI code
   rag/               policy documents, retriever, retrieval evaluation
   agents/            tool registry, agent loop, Groq client, department agents, coordinator, guardrails
   approvals.py, audit.py, auth.py, evaluation.py, bootstrap.py
-app/                 Streamlit UI (layout only): streamlit_app.py, common.py, charts.py, views/ (9 pages)
+app/                 Streamlit UI (layout only): streamlit_app.py, common.py, charts.py
+  views/             the 9 pages
+  styles/            theme_light.css (Clean Light design system), motion.css (transitions)
 api/main.py          FastAPI REST API
 scripts/             command-line entry points (seed, train, decisions, bootstrap)
 tests/               88 pytest tests
 Dockerfile, docker-compose.yml, deploy/nginx.conf
 loadtest/            Locust file and the run matrix
-docs/                documentation (below)
+docs/reference/      approved proposal deck
+.streamlit/          theme and toolbar settings (config.toml)
 ```
-
-## Documentation
-
-**New to the project or working on it as a team? Start with [`CONTRIBUTING.md`](CONTRIBUTING.md).**
-
-| File | Contents |
-|---|---|
-| `CONTRIBUTING.md` | How to set up, read the project, make a change on a branch, and the project rules |
-| `docs/ARCHITECTURE.md` | Deck → code mapping, system / agent / forecasting diagrams, database ER diagram, security, deployment |
-| `docs/CODE_WALKTHROUGH.md` | Every file in reading order, the functions to know, the tests, worked traces |
-| `docs/EXTENDING.md` | Tested recipes for adding a tool, page, policy rule, department, forecast feature, endpoint, what-if lever |
-| `docs/SCALING.md` | What we measured, the bottlenecks, and proposed (unbuilt) next steps |
-| `docs/VIVA_PREP.md` | 111 likely viva questions with short answers and file references |
-| `docs/MODEL_RESULTS.md` | Forecast accuracy, SHAP, retrieval accuracy |
-| `docs/LOAD_TEST.md` | Locust results for local workers and the Docker stack |
-| `docs/LIMITATIONS.md` | Every known limit and failure, phase by phase |
