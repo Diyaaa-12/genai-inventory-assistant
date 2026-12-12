@@ -20,6 +20,9 @@ Thumbs.db
 .idea/
 data/synthetic/
 # reports, raw load-test results and private notes (kept off GitHub)
+# internal docs and team notes stay local; README.md is the only doc in the repo
+docs/*.md
+CONTRIBUTING.md
 docs/PLAN.md
 docs/reference/*
 !docs/reference/GenAI-Inventory-Assistant-Final.pptx
