@@ -5,7 +5,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from app.charts import SERIES, style
+from app.charts import SERIES, ink, style
 from app.common import dept_name, page_header
 from inventory_ai import config
 from inventory_ai.db.session import engine
@@ -99,7 +99,7 @@ with tab_manual:
                      go.Bar(x=result["department"], y=result["whatif_reorder_point"], name="What-if reorder point",
                             marker_color=SERIES[1]),
                      go.Bar(x=result["department"], y=result["available"], name="Available stock",
-                            marker_color="#9c9c9c")])
+                            marker_color=ink("neutral"))])
     st.plotly_chart(style(fig, y_title="units").update_layout(barmode="group"), width="stretch")
     if m_att == 20 and m_delay == 2 and inputs.equals(pd.DataFrame([vars(m) for m in SLIDE5_INPUTS])):
         st.success("✅ Matches slide 5: orders 1,422 / 902 / 336 (checked by tests/test_inventory.py).")
