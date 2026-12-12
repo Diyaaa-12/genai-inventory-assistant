@@ -1,0 +1,59 @@
+/* Motion for the whole app, loaded once per run by app/streamlit_app.py (st.html with a .css file).
+   Why this file exists: Streamlit has no setting for animation speed. Only motion lives here;
+   colours stay in .streamlit/config.toml so both themes keep working. */
+
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);   /* fast start, soft landing */
+}
+
+/* Sidebar open / close: a longer, eased slide instead of the default 300 ms linear jump. */
+section[data-testid="stSidebar"] {
+  transition: transform 420ms var(--ease-out), min-width 420ms var(--ease-out),
+              max-width 420ms var(--ease-out), background-color 300ms ease !important;
+  will-change: transform;
+}
+
+/* Contents fade out while the sidebar slides away, and back in when it opens. */
+[data-testid="stSidebarContent"] {
+  transition: opacity 280ms ease, background-color 300ms ease, color 300ms ease;
+}
+section[data-testid="stSidebar"][data-collapsed="true"] [data-testid="stSidebarContent"] {
+  opacity: 0;
+}
+
+/* The page body follows the sidebar instead of snapping to its new width. */
+[data-testid="stMain"] {
+  transition: margin 420ms var(--ease-out), padding 420ms var(--ease-out), background-color 300ms ease;
+}
+
+/* Menu links: a soft highlight and a small nudge on hover. */
+[data-testid="stSidebarNavLink"] {
+  transition: background-color 180ms ease, transform 180ms var(--ease-out);
+}
+[data-testid="stSidebarNavLink"]:hover {
+  transform: translateX(3px);
+}
+
+/* Status panel and user block ease in when the app loads or the user signs in. */
+[data-testid="stSidebarUserContent"] {
+  animation: sidebar-fade-in 360ms var(--ease-out) both;
+}
+@keyframes sidebar-fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Light <-> dark: colours cross-fade instead of flashing. */
+.stApp, [data-testid="stHeader"], [data-testid="stVerticalBlockBorderWrapper"] {
+  transition-property: background-color, color, border-color;
+  transition-duration: 300ms;
+  transition-timing-function: ease;
+}
+
+/* Respect the OS "reduce motion" setting. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
