@@ -1,0 +1,165 @@
+/* Clean Light design system: component styling for the light theme.
+   Loaded by app/streamlit_app.py ONLY while the light theme is active (the dark theme uses config.toml alone).
+   Base colours (page, text, primary, sidebar) come from [theme.light] in .streamlit/config.toml; this file adds
+   what config cannot express: white cards with soft shadows, input borders, active menu item, chat bubbles.
+   Every colour is a variable below, so the whole look can be changed in one place. Motion is in motion.css. */
+
+:root {
+  --bg-primary: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-sidebar: #F1F5F9;
+  --bg-soft-blue: #EFF6FF;
+  --text-primary: #0F172A;
+  --text-secondary: #64748B;
+  --text-muted: #94A3B8;
+  --accent-primary: #3B82F6;
+  --accent-primary-hover: #2563EB;
+  --accent-secondary: #0EA5E9;
+  --border-color: #E2E8F0;
+  --input-border: #CBD5E1;
+  --success: #16A34A;   --success-bg: #DCFCE7;
+  --warning: #F59E0B;   --warning-bg: #FEF3C7;
+  --danger: #DC2626;    --danger-bg: #FEE2E2;
+  --info: #2563EB;      --info-bg: #DBEAFE;
+  --radius: 12px;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+/* ---------------------------------------------------------------- page */
+.stApp, [data-testid="stMain"], [data-testid="stHeader"] { background-color: var(--bg-primary); }
+h1, h2, h3, h4 { color: var(--text-primary); letter-spacing: -0.01em; }
+[data-testid="stCaptionContainer"], .stCaption { color: var(--text-secondary); opacity: 1; }
+[data-testid="stMain"] .block-container { padding-top: 5rem; max-width: 1400px; }
+
+/* ---------------------------------------------------------------- cards: bordered containers and metrics */
+[data-testid="stMain"] [data-testid="stVerticalBlock"][overflow],
+[data-testid="stMain"] [data-testid="stMetric"] {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color) !important;
+  border-radius: var(--radius) !important;
+  box-shadow: var(--shadow-sm);
+}
+[data-testid="stMain"] [data-testid="stVerticalBlock"][overflow] { padding: 1rem 1.1rem; }
+[data-testid="stMetric"] { padding: 0.9rem 1.1rem; }
+[data-testid="stMetricLabel"] { color: var(--text-secondary); }
+[data-testid="stMetricValue"] { color: var(--text-primary); font-weight: 600; }
+[data-testid="stMetric"] svg { color: var(--accent-primary); }
+
+/* ---------------------------------------------------------------- sidebar */
+[data-testid="stSidebar"] { border-right: 1px solid var(--border-color); }
+[data-testid="stSidebarNavLink"] { border-radius: 8px; color: var(--text-primary); }
+[data-testid="stSidebarNavLink"]:hover { background-color: var(--border-color); }
+[data-testid="stSidebarNavLink"][aria-current="page"] {
+  background-color: var(--info-bg);              /* active item: soft blue pill */
+  color: var(--info);
+  font-weight: 600;
+}
+[data-testid="stSidebarNavLink"][aria-current="page"] span,
+[data-testid="stSidebarNavLink"][aria-current="page"] svg { color: var(--info) !important; }
+[data-testid="stNavSectionHeader"] {             /* clear separation between navigation groups */
+  color: var(--text-secondary); text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.06em;
+}
+[data-testid="stSidebarNavSeparator"] { border-color: var(--border-color); }
+/* panels inside the sidebar (status panel) are white cards on the slate background */
+[data-testid="stSidebarUserContent"] [data-testid="stVerticalBlock"][overflow] {
+  background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius);
+  box-shadow: var(--shadow-sm); padding: 0.75rem 0.85rem;
+}
+
+/* ---------------------------------------------------------------- buttons */
+.stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] > button,
+[data-testid="stPageLink"] a {
+  border-radius: 10px; min-height: 2.5rem; font-weight: 500;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+button[kind="secondary"], button[kind="secondaryFormSubmit"] {   /* white with slate border */
+  background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--input-border);
+}
+button[kind="secondary"]:hover, button[kind="secondaryFormSubmit"]:hover {
+  background: var(--bg-soft-blue); border-color: var(--accent-primary); color: var(--accent-primary-hover);
+}
+button[kind="primary"], button[kind="primaryFormSubmit"] {       /* blue, white text */
+  background: var(--accent-primary); border: 1px solid var(--accent-primary); color: #fff;
+}
+button[kind="primary"]:hover, button[kind="primaryFormSubmit"]:hover {
+  background: var(--accent-primary-hover); border-color: var(--accent-primary-hover); color: #fff;
+}
+button[kind="primary"] *, button[kind="primaryFormSubmit"] * { color: #fff; }
+.stButton > button:focus-visible { box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.35); outline: none; }
+
+/* ---------------------------------------------------------------- forms and inputs */
+[data-baseweb="input"], [data-baseweb="base-input"], [data-baseweb="select"] > div,
+[data-baseweb="textarea"], [data-testid="stTextInputRootElement"], [data-testid="stNumberInputContainer"],
+[data-testid="stTextAreaRootElement"], [data-testid="stDateInputField"], [data-testid="stSelectbox"] [data-baseweb="select"] > div {
+  background-color: var(--bg-surface) !important;
+  border-color: var(--input-border) !important;
+  border-radius: 10px !important;
+}
+[data-testid="stSelectbox"] [data-baseweb="select"] div, [data-testid="stMultiSelect"] [data-baseweb="select"] div:not([data-baseweb="tag"]),
+[data-testid="stChatInput"], [data-testid="stChatInput"] > div, [data-testid="stChatInput"] textarea {
+  background-color: var(--bg-surface) !important;
+}
+[data-baseweb="input"] input, [data-baseweb="textarea"] textarea, [data-baseweb="select"] * {
+  color: var(--text-primary);
+}
+[data-baseweb="input"]:focus-within, [data-baseweb="textarea"]:focus-within,
+[data-testid="stTextInputRootElement"]:focus-within, [data-testid="stNumberInputContainer"]:focus-within,
+[data-testid="stTextAreaRootElement"]:focus-within, [data-baseweb="select"] > div:focus-within {
+  border-color: var(--accent-primary) !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+[data-baseweb="popover"] [role="listbox"], [data-baseweb="menu"] {
+  background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+}
+[data-testid="stForm"] { background: var(--bg-surface); border: 1px solid var(--border-color);
+  border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+[data-testid="stExpander"] details { background: var(--bg-surface); border: 1px solid var(--border-color);
+  border-radius: var(--radius); }
+[data-testid="stFileUploaderDropzone"] { background: var(--bg-surface); border: 1px dashed var(--input-border);
+  border-radius: var(--radius); }
+
+/* ---------------------------------------------------------------- tabs */
+[data-baseweb="tab-list"] { border-bottom: 1px solid var(--border-color); }
+button[data-baseweb="tab"][aria-selected="true"] { color: var(--accent-primary-hover); }
+[data-baseweb="tab-highlight"] { background-color: var(--accent-primary); }
+
+/* ---------------------------------------------------------------- alerts (success / warning / critical / info) */
+[data-testid="stAlert"] { border-radius: var(--radius); border: 1px solid transparent; }
+[data-testid="stAlertContainer"] { color: var(--text-primary); }
+[data-testid="stAlert"]:has([data-testid="stAlertContentInfo"])    { background: var(--info-bg);    border-color: #BFDBFE; }
+[data-testid="stAlert"]:has([data-testid="stAlertContentSuccess"]) { background: var(--success-bg); border-color: #BBF7D0; }
+[data-testid="stAlert"]:has([data-testid="stAlertContentWarning"]) { background: var(--warning-bg); border-color: #FDE68A; }
+[data-testid="stAlert"]:has([data-testid="stAlertContentError"])   { background: var(--danger-bg);  border-color: #FECACA; }
+
+/* ---------------------------------------------------------------- tables */
+[data-testid="stDataFrame"] { border: 1px solid var(--border-color); border-radius: var(--radius);
+  overflow: hidden; background: var(--bg-surface); box-shadow: var(--shadow-sm); }
+[data-testid="stTable"] table { border-collapse: collapse; }
+[data-testid="stTable"] th { background: var(--bg-sidebar); color: var(--text-secondary); }
+[data-testid="stTable"] td, [data-testid="stTable"] th { border: 0; border-bottom: 1px solid var(--border-color); }
+[data-testid="stTable"] tbody tr:hover { background: var(--bg-soft-blue); }
+
+/* ---------------------------------------------------------------- AI assistant: chat bubbles */
+[data-testid="stChatMessage"] {
+  border: 1px solid var(--border-color); border-radius: var(--radius); background: var(--bg-surface);
+  box-shadow: var(--shadow-sm); padding: 1rem 1.1rem;
+}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarAssistant"]) {   /* assistant: soft blue */
+  background: var(--bg-soft-blue); border-color: #BFDBFE; border-left: 4px solid var(--info);
+}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) {        /* user: white, slate accent */
+  background: var(--bg-surface); border-left: 4px solid var(--input-border);
+}
+[data-testid="stChatMessageAvatarAssistant"] { background: var(--info); color: #fff; }
+[data-testid="stChatMessageAvatarUser"] { background: var(--text-secondary); color: #fff; }
+[data-testid="stChatInput"] { border-color: var(--input-border); border-radius: var(--radius);
+  background: var(--bg-surface); }
+[data-testid="stChatInput"]:focus-within { border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2); }
+[data-testid="stChatMessage"] strong { color: var(--text-primary); }
+code, [data-testid="stCode"] pre { background: var(--bg-sidebar) !important; color: var(--text-primary); }
+[data-testid="stCode"] { border: 1px solid var(--border-color); border-radius: 10px; }
+
+/* login page: the sign-in form is a [data-testid="stForm"], so it already gets the white card style above. */
