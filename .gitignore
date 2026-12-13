@@ -26,7 +26,8 @@ CONTRIBUTING.md
 docs/PLAN.md
 docs/reference/*
 !docs/reference/GenAI-Inventory-Assistant-Final.pptx
-report/
+reports/build/
+reports/screenshots/
 loadtest/results/
 # Streamlit secrets (keys) if someone creates one locally
 .streamlit/secrets.toml
