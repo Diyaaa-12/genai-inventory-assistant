@@ -5,7 +5,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from app.charts import SERIES, STATUS, band_chart, ink, style
+from app.charts import DEPT_COLOR, SERIES, STATUS, band_chart, ink, style
 from app.common import dept_name, load_backtest, load_forecasts, load_table, page_header
 from inventory_ai import config
 
@@ -47,7 +47,7 @@ with tab_item:
     hist = load_table(f"SELECT date, quantity FROM usage WHERE item_id = {int(item['id'])} ORDER BY date",
                       ("date",)).tail(56)
     f = fc[(fc["kind"] == "demand") & (fc["item_id"] == item["id"])]
-    color = {"FC": SERIES[0], "HK": SERIES[1], "FM": SERIES[2]}[dept]
+    color = DEPT_COLOR[dept]   # from config.DEPARTMENTS, so a new department also has a colour
     st.plotly_chart(band_chart(f["date"], f["p10"], f["p50"], f["p90"], item["name"], color,
                                hist["date"], hist["quantity"], unit=item["unit"] + " per day"),
                     width="stretch")
