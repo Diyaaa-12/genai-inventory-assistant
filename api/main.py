@@ -200,6 +200,7 @@ def ask_assistant(body: AskIn, user: dict = Depends(current_user), engine: Engin
     r = ask(body.question, engine, user["sub"], user["role"], user.get("dept"), use_llm=body.use_llm)
     return {"answer": r.answer, "mode": r.mode, "fallback_reason": r.fallback_reason,
             "grounding": {"numbers_checked": r.grounding.checked, "ungrounded_numbers": r.grounding.ungrounded,
+                          "wrong_item_numbers": r.grounding.wrong_item,
                           "citations_checked": r.grounding.citations_checked,
                           "unknown_citations": r.grounding.unknown_citations},
             "tool_calls": [{"tool": x.tool, "arguments": x.arguments, "ok": x.ok} for x in r.results],

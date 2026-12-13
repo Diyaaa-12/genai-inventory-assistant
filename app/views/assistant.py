@@ -44,7 +44,10 @@ def show_response(r) -> None:
     if r.grounding.ungrounded:
         st.error("⚠️ Not found in any tool result (check before acting): " + ", ".join(r.grounding.ungrounded))
     else:
-        st.caption(f"✅ All {r.grounding.checked} numbers checked against tool results.")
+        st.caption(f"✅ All {r.grounding.checked} numbers appear in the tool results.")
+    if r.grounding.wrong_item:
+        st.error("⚠️ Real number, but the tools did not give it for this item (check before acting): "
+                 + ", ".join(r.grounding.wrong_item))
     if r.grounding.unknown_citations:
         st.error("⚠️ Cited but never retrieved (possibly invented): " + ", ".join(r.grounding.unknown_citations))
     elif r.grounding.citations_checked:

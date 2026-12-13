@@ -224,7 +224,10 @@ def ask(question: str, engine: Engine, username: str, role: str, user_department
         mode = "rule_based"
 
     all_results = results + ctx.cache.get("nested_results", [])
-    outputs = [r.output for r in all_results if r.ok]
+    # A department agent's reply is text written by an LLM, so it is NOT a source: an invented number in it
+    # would otherwise confirm itself. The raw results of the tools it called are in nested_results.
+    delegates = {a["tool"] for a in DEPARTMENT_AGENTS.values()}
+    outputs = [r.output for r in all_results if r.ok and r.tool not in delegates]
     # Trusted sources: tool outputs, the question, and the facts WE put in the prompt (scenario dates,
     # 28-day horizon). Anything else is flagged.
     sources = [p for r in all_results if r.ok and r.tool == "retrieve_policy" for p in r.output["results"]]
@@ -240,7 +243,7 @@ def ask(question: str, engine: Engine, username: str, role: str, user_department
         log_event(s, username, "assistant_answer",
                   {"question": question, "mode": mode, "answer": answer, "fallback_reason": fallback_reason,
                    "tools": [r.tool for r in all_results], "ungrounded_numbers": grounding.ungrounded,
-                   "unknown_citations": grounding.unknown_citations,
+                   "wrong_item_numbers": grounding.wrong_item, "unknown_citations": grounding.unknown_citations,
                    "request_ids": request_ids, "tokens": resp.tokens}, resp.weights_version, model_version)
         s.commit()
     return resp

@@ -1,0 +1,280 @@
+1
+00:00:00,600 --> 00:00:01,520
+Hello everyone.
+
+2
+00:00:01,520 --> 00:00:05,449
+This is our end-semester project, the GenAI Inventory Assistant.
+
+3
+00:00:06,016 --> 00:00:11,026
+I am Diya Maheshwari, and I made it with my teammates, Kartikey Jaiswal and Avinash Kumar.
+
+4
+00:00:12,016 --> 00:00:17,006
+Think of a big complex with a mall, a food court, a cinema and a convention hall.
+
+5
+00:00:17,583 --> 00:00:20,394
+On normal days, planning stock is easy.
+
+6
+00:00:20,394 --> 00:00:25,873
+But when there is a convention or a big film release, many more people come.
+
+7
+00:00:26,450 --> 00:00:29,811
+If we order too little, items like paper cups run out.
+
+8
+00:00:29,811 --> 00:00:33,360
+If we order too much, money gets stuck in the store room.
+
+9
+00:00:34,350 --> 00:00:36,671
+Our system works in four steps.
+
+10
+00:00:36,671 --> 00:00:41,690
+First, it forecasts the number of visitors and demand of each item.
+
+11
+00:00:42,250 --> 00:00:47,540
+Second, it calculates what to order, how much, and by which date.
+
+12
+00:00:48,116 --> 00:00:55,156
+Third, an AI assistant answers questions in simple language, using our data and company policies.
+
+13
+00:00:55,716 --> 00:00:58,971
+And fourth, a human approves every order.
+
+14
+00:00:58,971 --> 00:01:02,306
+The AI can never place an order by itself.
+
+15
+00:01:02,883 --> 00:01:04,668
+All the data is synthetic.
+
+16
+00:01:04,668 --> 00:01:07,620
+We generated it ourselves for this project.
+
+17
+00:01:07,620 --> 00:01:09,543
+Now let me show you the app.
+
+18
+00:01:10,550 --> 00:01:11,644
+First, I sign in.
+
+19
+00:01:11,644 --> 00:01:18,660
+There are three types of users: admin, department manager and viewer, and each one has different permissions.
+
+20
+00:01:19,216 --> 00:01:20,898
+This is the dashboard.
+
+21
+00:01:20,898 --> 00:01:29,306
+It tells me that the Winter Business Convention starts in 11 days, with about 27,000 visitors on the peak day.
+
+22
+00:01:29,883 --> 00:01:33,820
+11 out of 21 items are below their reorder point.
+
+23
+00:01:33,820 --> 00:01:36,633
+That means it's time to order them.
+
+24
+00:01:37,216 --> 00:01:40,444
+Here is the stock health of each department.
+
+25
+00:01:40,444 --> 00:01:47,046
+The red dotted line is the reorder point, and any bar that stops before it needs an order.
+
+26
+00:01:47,616 --> 00:01:54,966
+And this table ranks the most urgent shortages, with the quantity to order, the cost, and the last date to order.
+
+27
+00:01:55,950 --> 00:01:57,416
+Next, the forecast.
+
+28
+00:01:57,416 --> 00:02:00,117
+The grey line is the past visitors.
+
+29
+00:02:00,117 --> 00:02:02,740
+The blue line is the next 28 days.
+
+30
+00:02:02,740 --> 00:02:06,290
+We can see the jump on the convention weekend.
+
+31
+00:02:06,290 --> 00:02:09,300
+We use a model called Prophet for this.
+
+32
+00:02:09,883 --> 00:02:14,637
+From the visitor forecast, XGBoost predicts the demand for each item.
+
+33
+00:02:14,637 --> 00:02:15,947
+This is paper cups.
+
+34
+00:02:15,947 --> 00:02:18,703
+The light blue area is the likely range.
+
+35
+00:02:19,283 --> 00:02:24,265
+We tested the models on past data that they had not seen.
+
+36
+00:02:24,265 --> 00:02:30,033
+For visitors, the error is 5.8% against 15.1% for a simple method.
+
+37
+00:02:30,616 --> 00:02:36,316
+For item demand, it is 20.4% against 29.8%.
+
+38
+00:02:36,883 --> 00:02:38,668
+The app also explains why.
+
+39
+00:02:38,668 --> 00:02:45,533
+For takeaway boxes on the first day of the convention, the biggest reason is the number of visitors.
+
+40
+00:02:46,550 --> 00:02:48,299
+Now the what-if simulator.
+
+41
+00:02:48,299 --> 00:02:52,470
+Suppose 20% more people come, and suppliers are late two days.
+
+42
+00:02:53,050 --> 00:02:58,410
+Items below the reorder point go from 11 to 19, and the order value doubles.
+
+43
+00:02:58,983 --> 00:03:03,757
+If I raise the attendance to 30%, everything is calculated again.
+
+44
+00:03:03,757 --> 00:03:05,373
+No model is retrained.
+
+45
+00:03:05,950 --> 00:03:10,370
+The table compares the normal plan and the what-if plan, item by item.
+
+46
+00:03:11,383 --> 00:03:14,032
+This is the main part, the AI assistant.
+
+47
+00:03:14,032 --> 00:03:18,933
+I will ask it to raise a purchase request for the top food court shortage.
+
+48
+00:03:19,516 --> 00:03:21,923
+A coordinator agent gets the question.
+
+49
+00:03:21,923 --> 00:03:27,686
+It can take help from three departments: food court, housekeeping and facility maintenance.
+
+50
+00:03:28,250 --> 00:03:30,264
+The agents do not guess numbers.
+
+51
+00:03:30,264 --> 00:03:34,420
+They call our Python tools, and the numbers come from those tools.
+
+52
+00:03:34,983 --> 00:03:36,492
+Here is the answer.
+
+53
+00:03:36,492 --> 00:03:43,483
+It found that paper cups are the top shortage, and it created a request for 4,500 units.
+
+54
+00:03:44,050 --> 00:03:46,234
+The app also checks the answer.
+
+55
+00:03:46,234 --> 00:03:51,520
+Each number must be in a tool result, and it must belong to the right item.
+
+56
+00:03:52,083 --> 00:03:53,725
+This is the full trace.
+
+57
+00:03:53,725 --> 00:03:57,223
+We can see each step and each tool that was used.
+
+58
+00:03:58,216 --> 00:04:01,376
+The request is now on the approvals page.
+
+59
+00:04:01,376 --> 00:04:02,841
+It is only pending.
+
+60
+00:04:02,841 --> 00:04:05,076
+Nothing has been ordered yet.
+
+61
+00:04:05,650 --> 00:04:10,420
+Managers can approve up to 25,000 rupees for their own department.
+
+62
+00:04:10,420 --> 00:04:12,661
+Above that, an admin is needed.
+
+63
+00:04:12,661 --> 00:04:16,420
+I check the quantity and the cost, and I approve it.
+
+64
+00:04:16,983 --> 00:04:20,755
+The shortage ranking also learns from these decisions.
+
+65
+00:04:20,755 --> 00:04:27,183
+It combines a formula called entropy weights with what managers approved or rejected before.
+
+66
+00:04:27,750 --> 00:04:34,660
+Finally, the audit log keeps a record of every question, request and approval, with the user and the time.
+
+67
+00:04:35,650 --> 00:04:41,830
+So our system forecasts demand, plans orders, answers questions, and keeps a human in control.
+
+68
+00:04:42,383 --> 00:04:49,853
+We built it with Python, Streamlit, Prophet, XGBoost, ChromaDB for policy search, and a language model from Groq.
+
+69
+00:04:50,416 --> 00:04:53,213
+In the future, we want to test it with real data.
+
+70
+00:04:53,213 --> 00:04:54,526
+Thank you for watching.
+
