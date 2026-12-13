@@ -10,7 +10,7 @@ Recipes 4–7 were tried together on one copy, so recipe 7's numbers include rec
 $HOME\venvs\genai-inv\Scripts\Activate.ps1
 git status                       # clean? then make a branch so you can undo everything
 git switch -c exam-feature
-pytest -q                        # 88 passed: you start from green
+pytest -q                        # 102 passed: you start from green
 ```
 
 Rules that keep the change safe:

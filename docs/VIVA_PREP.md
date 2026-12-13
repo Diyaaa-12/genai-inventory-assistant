@@ -60,7 +60,7 @@ calculations without a browser. Pages in `app/views/` only lay things out.
 The numbers come from deterministic tools, so they can be checked.
 
 **9. How big is the code?**
-About 6,500 lines of Python including tests, and 88 tests. Reading order: CODE_WALKTHROUGH.md.
+About 6,500 lines of Python including tests, and 102 tests. Reading order: CODE_WALKTHROUGH.md.
 
 **10. What would you do with more time?**
 - Real data
@@ -421,7 +421,10 @@ It never raises: an error goes back to the LLM as the result, so it can correct 
 - The prompt forbids calculating.
 - `check_grounding()` checks every number in the answer against the tool outputs, the question or our prompt, with
   a tolerance of max(0.5, 1 %).
-- Ungrounded numbers are flagged on the page.
+- `check_items()` checks that a number belongs to the item beside it. We added it after a real failure: the LLM
+  gave the order quantity of takeaway boxes (500) to paper cups and straws too. Now it shows "500 (FC02, FC05)".
+- Flagged numbers are shown in red on the page. It reduces the risk but does not remove it: a wrong sentence
+  without a number is not caught, so a human approves every order.
 
 **84. Why skip whole numbers 0–10 in grounding?**
 Words such as "3 departments" or "step 2" would otherwise be false alarms.
@@ -551,7 +554,7 @@ processes run truly in parallel.
 ## K. Testing and process
 
 **109. How do you know the code is right?**
-88 pytest tests. Key ones:
+102 pytest tests. Key ones:
 - slide 5 is reproduced exactly
 - the backtest never sees the future
 - SHAP parts add up

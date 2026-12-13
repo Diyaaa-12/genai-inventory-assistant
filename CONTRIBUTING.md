@@ -35,11 +35,11 @@ copy .env.example .env
 python scripts/seed.py
 python scripts/train.py
 python scripts/make_decision_history.py
-pytest -q                                            # expect: 88 passed
+pytest -q                                            # expect: 102 passed
 streamlit run app/streamlit_app.py                   # http://127.0.0.1:8501
 ```
 
-This was checked on a fresh clone on 9 Dec 2026: the setup scripts took 49 s and all 88 tests passed. No
+This was checked on a fresh clone on 9 Dec 2026: the setup scripts took 49 s and all 88 tests at that time passed. No
 `.env` key is needed for the tests.
 
 ### `.env`

@@ -20,7 +20,7 @@ including tests). Every file starts with a docstring explaining its purpose: rea
 | 10 | Streamlit UI | `app/` | 984 |
 | 11 | REST API | `api/main.py` | 261 |
 | 12 | Scripts, Docker, load test | `scripts/`, `Dockerfile`, `docker-compose.yml`, `deploy/`, `loadtest/` | |
-| 13 | Tests | `tests/` (88 tests) | 978 |
+| 13 | Tests | `tests/` (102 tests) | 978 |
 
 ---
 
@@ -206,7 +206,9 @@ no tools are offered (`FINAL_STEP_NOTE`), so the model must answer. A tool the a
 **`guardrails.py`**:
 - `extract_numbers()`: handles 1,422 / 5 664 / 98 % / 0.68.
 - `check_grounding()`: every number must match a tool output, the question or our prompt, within
-  max(0.5, 1 %), or as × 100 for percentages; whole numbers 0–10 are skipped.
+  max(0.5, 1 %), or as × 100 for shares up to 1; whole numbers 0–10 are skipped.
+- `check_items()`: a number beside an item must come from that item's tool records. `facts_by_item()` sorts the
+  tool numbers by SKU, `mark_items()` finds the items in the text, then each clause is compared.
 - `check_citations()`: `<doc_id> v<version>` must be a pair `retrieve_policy` returned; a bare `POL-xxx` must be
   a retrieved document.
 
@@ -267,14 +269,14 @@ no tools are offered (`FINAL_STEP_NOTE`), so the model must answer. A tool the a
 - `loadtest/locustfile.py`: weighted user behaviour. `run_matrix.py`: DB copy → API with N workers → Locust →
   CSV, then stops the whole process tree (`taskkill /T` on Windows).
 
-## 13. Tests (`tests/`, 88 tests, about 25 s)
+## 13. Tests (`tests/`, 102 tests, about 25 s)
 
 | File | Proves |
 |---|---|
 | `test_data.py` (16) | reproducible generator, shape, weekends/conventions busier, cinema evenings, CSV validation and import, hashing, roles |
 | `test_forecasting.py` (8) | WAPE example, no time-split overlap, baselines, lead-time stats by hand, **backtest never sees the future**, ordered quantiles, **SHAP adds up** |
 | `test_inventory.py` (15) | **slide 5 reproduced exactly**, formulas, rounding/MOQ, dates, entropy hand example, learned weights recover the hidden preference, α rule, ranking, what-if consistency |
-| `test_agents.py` (20) | policy rules change numbers, department filter, RAG accuracy, grounding and citations, compaction, tool schemas, roles and scope, PENDING only, approvals, loop (answer, max steps, refused tools), delegation, fallback, Groq errors |
+| `test_agents.py` (34) | policy rules change numbers, department filter, RAG accuracy, grounding, numbers beside the right item, citations, compaction, tool schemas, roles and scope, PENDING only, approvals, loop (answer, max steps, refused tools), delegation, fallback, Groq errors |
 | `test_api.py` (10) | tokens, 401s, reads, 422/400/404, what-if, tool list per role, ask, roles + threshold flow, expiry |
 | `test_app.py` (19) | every page renders as admin and as viewer; there are 9 pages |
 | `conftest.py` | puts the project root on `sys.path` |

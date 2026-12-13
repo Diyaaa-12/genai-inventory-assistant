@@ -112,6 +112,39 @@ def test_grounding_accepts_copied_numbers_and_flags_invented_ones():
     assert report.ungrounded == ["7,777"]
 
 
+def test_share_rule_does_not_let_5_confirm_500():
+    assert check_grounding("Service level 98%.", [{"service_level": 0.98}]).ok
+    assert check_grounding("Order 500.", [{"criticality": 5}]).ungrounded == ["500"]
+
+
+FC_OUTPUTS = [{"items": [{"sku": "FC01", "name": "Takeaway boxes", "available": 3736, "reorder_point": 3780.1},
+                         {"sku": "FC02", "name": "Paper cups", "available": 5664, "reorder_point": 10109.9},
+                         {"sku": "FC05", "name": "Paper straws", "available": 2997, "reorder_point": 6594.3}]},
+              {"sku": "FC01", "name": "Takeaway boxes", "order_qty": 500, "order_value": 3250},
+              {"total_shortages": 11}]
+
+
+@pytest.mark.parametrize("answer, wrong", [
+    # right: the number belongs to the item beside it
+    ("Takeaway boxes (FC01): order 500 units worth 3,250.", []),
+    ("Paper cups have 5,664 in stock against 10,110, and FC01 has 3,736.", []),
+    ("FC01, FC02 and FC05 have 3,736, 5,664 and 2,997 in stock.", []),
+    ("FC02 needs more than FC01, which has 3,736.", []),
+    ("11 items are short, for example paper cups on 18-20 Dec 2026.", []),
+    ("| SKU | Available |\n|---|---|\n| FC01 | 3,736 |\n| FC02 | 5,664 |", []),
+    # wrong: a real number of FC01 written against other items
+    ("Paper cups (FC02): order 500.", ["500 (FC02)"]),
+    ("Order 500 of FC01, 500 of FC02.", ["500 (FC02)"]),
+    ("FC01, FC02 and FC05 need 500 units.", ["500 (FC02, FC05)"]),
+    ("FC01, FC02 and FC05 are low. Order 500 of each.", ["500 (FC02, FC05)"]),
+    ("**Paper cups (FC02)**\n- Available: 5,664\n- Order: 500", ["500 (FC02)"]),
+    ("| FC01 | 500 |\n| FC05 | 500 |", ["500 (FC05)"]),
+])
+def test_numbers_must_belong_to_the_item_beside_them(answer, wrong):
+    report = check_grounding(answer, FC_OUTPUTS, "Convention: 18-20 Dec 2026")
+    assert report.ungrounded == [] and report.wrong_item == wrong and report.ok == (not wrong)
+
+
 def test_citations_must_match_retrieved_policies():
     retrieved = {("POL-002", "1.1")}
     assert check_grounding("Needs admin approval [POL-002 v1.1].", [], "", retrieved).ok
@@ -122,6 +155,7 @@ def test_citations_must_match_retrieved_policies():
     nbh = chr(0x2011)
     report = check_grounding(f"See (POL{nbh}002 v1.1), POL{nbh}002 and POL-007.", [], "", retrieved)
     assert report.citations_checked == 3 and report.unknown_citations == ["POL-007"]
+    assert check_grounding("[POL-FC-R1 v1.2]", [], "", retrieved).unknown_citations == ["POL-FC-R1 v1.2"]
 
 
 def test_long_lists_are_shortened_for_the_llm_but_kept_in_full():
@@ -261,6 +295,24 @@ def test_fallback_when_llm_unavailable(engine):
     assert "create_purchase_request" not in tools                      # viewer did not ask for, and cannot raise, one
     with Session(engine) as s:
         assert s.scalar(count) == before + 1                               # the run was audited
+
+
+@needs_db
+def test_real_answer_that_gave_one_order_quantity_to_three_items_is_flagged(engine):
+    """Live LLM run of 10 Dec 2026: compute_reorder ran for FC01 only, then 500 was given to all three items."""
+    answer = ("| SKU | Item | Available | Reorder point |\n|---|---|---|---|\n| FC01 | Takeaway boxes | 3,736 pcs | 3,780.1 pcs |\n"
+              "| FC02 | Paper cups | 5,664 pcs | 10,109.9 pcs |\n| FC05 | Paper straws | 2,997 pcs | 6,594.3 pcs |\n\n"
+              "Create pending purchase requests for the three SKUs, each for the standard order quantity of 500 pcs.")
+    llm = FakeLLM([
+        tool_call("ask_food_court_agent", {"question": "Stock and orders for the convention weekend"}),
+        tool_call("get_stock", {"department": "FC"}),
+        tool_call("compute_reorder", {"sku": "FC01"}),
+        LLMReply("Order 500 of each item, 7,777 in total."),        # the department agent's own text ...
+        LLMReply(answer + " That is 7,777 in total."),
+    ])
+    r = ask("What should the food court order?", engine, "admin", "admin", llm=llm)
+    assert r.grounding.wrong_item == ["500 (FC02, FC05)"] and not r.grounding.ok
+    assert r.grounding.ungrounded == ["7,777"]                      # ... must not confirm an invented number
 
 
 # ------------------------------------------------------------ Groq error handling (no network needed)

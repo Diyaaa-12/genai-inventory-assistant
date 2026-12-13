@@ -64,7 +64,7 @@ top-level secrets into environment variables before `inventory_ai/config.py` rea
 | Items where XGBoost beats the best baseline | 20 of 21 |
 | Policy retrieval | hit@1 **95 %**, hit@3 100 % (20 questions we wrote) |
 | Load test | Docker: 3 API containers + PostgreSQL, 50 users: 19 requests/s, median 0.16 s, 0 failures |
-| Tests | 88 pytest tests |
+| Tests | 102 pytest tests |
 
 Details and limits: `docs/MODEL_RESULTS.md`, `docs/LOAD_TEST.md`, `docs/LIMITATIONS.md`.
 
@@ -158,7 +158,7 @@ inventory_ai/        core library, no UI code
 app/                 Streamlit UI (layout only): streamlit_app.py, common.py, charts.py, views/ (9 pages)
 api/main.py          FastAPI REST API
 scripts/             command-line entry points (seed, train, decisions, bootstrap)
-tests/               88 pytest tests
+tests/               102 pytest tests
 Dockerfile, docker-compose.yml, deploy/nginx.conf
 loadtest/            Locust file and the run matrix
 docs/                documentation (below)

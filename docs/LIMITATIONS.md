@@ -49,7 +49,8 @@ Recorded honestly as they are found, phase by phase.
   optimistic test, not an independent benchmark.
 - **Policies are short documents we wrote** for the synthetic complex; they are not real company policy.
 - **The grounding check ignores whole numbers from 0 to 10** (list numbers, "3 departments"), so a wrong
-  small number would not be flagged. It also cannot catch a correct number used in the wrong sentence.
+  small number would not be flagged. Since 13 Dec 2026 it also
+  flags a real number written next to the wrong item (see the last section for what it still misses).
 - **The rule-based fallback recognises only simple phrasings** for scenarios ("+20%", "2 days delay",
   "cancel the convention"), and it always reports the single top-ranked shortage.
 - **The admin approval threshold is Rs 25,000** (POL-002), lower than the Rs 50,000 example in the brief,
@@ -135,11 +136,27 @@ Recorded honestly as they are found, phase by phase.
 - **The same answer generalised from one item.** The agent ran `compute_reorder` only for FC01 (order 500) and
   then recommended 500 for FC01, FC02 and FC05. The plan's real orders are 500, 4,500 and 3,750. The number
   check passed because 500 does appear in a tool result: the guardrail checks that numbers come from tools,
-  not that they are applied to the right item. Possible fixes (not built): let `compute_reorder` return every
-  below-reorder-point item of a department in one call, or check numbers per SKU.
-- **The citation check shortened the invented id** to "FC-R1 v1.2" in its warning: its pattern expects
-  `POL-` followed by digits. It still flagged the citation.
+  not that they are applied to the right item. **Fixed on 13 Dec 2026**, see the next section.
+- **The citation check shortened the invented id** to "FC-R1 v1.2" in its warning. Fixed on 13 Dec 2026.
 - **The stockout-days metric assumes a single order per item.** With the recommended orders, 393 item-days
   are still short (424 without), because later re-orders within the 28 days are not simulated.
 - **The UI no longer shows a "synthetic data" banner** (team decision). The data is still generated, and the
   README, docs and report say so.
+
+## Per-item number check (13 Dec 2026)
+
+`check_items()` in `guardrails.py` flags a real number written next to an item the tools did not give it for.
+Replaying the saved answer of 10 Dec now gives the warning "500 (FC02, FC05)". Two holes were closed as well:
+- a department agent's reply is LLM text and no longer counts as a source (an invented number in it used to
+  confirm itself);
+- the percentage rule (0.98 = 98%) now applies only to shares up to 1 (a 5 used to "confirm" 500).
+
+What it still misses:
+- **Sentences that name no item** are skipped, unless they say "each" or are bullets under an item.
+- **The right item but the wrong quantity type**, e.g. "order 5,664 paper cups" when 5,664 is the stock.
+- **Numbers that belong to no item** (totals, policy text, the user's question) are accepted for every item.
+- **Statements without a number.** In a live run on 13 Dec (same question, 21.4 s, 10,392 tokens) the answer
+  said all other packaging items were above their reorder points. That is false: paper cups (FC02) and straws
+  (FC05) are below. No number was wrong, so nothing was flagged except an invented policy name. The
+  model also raised a PENDING request without being asked to. The Dashboard, which uses no LLM, lists every
+  shortage correctly, and a human must still approve the request.
