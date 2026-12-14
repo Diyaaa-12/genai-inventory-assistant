@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pandas as pd
 import streamlit as st
-from sqlalchemy import select
+from sqlalchemy import inspect, select
 from sqlalchemy.orm import Session
 
 from inventory_ai import config
@@ -187,6 +187,16 @@ def load_plan(offset: int = 0) -> pd.DataFrame:
 @st.cache_data(ttl=TTL, show_spinner=False)
 def load_forecasts() -> pd.DataFrame:
     return pd.read_sql("SELECT kind, item_id, date, p10, p50, p90, model_version FROM forecasts ORDER BY date",
+                       engine, parse_dates=["date"])
+
+
+@st.cache_data(ttl=TTL, show_spinner=False)
+def load_past_forecasts() -> pd.DataFrame:
+    """Backtest day by day: what the models would have forecast, and what really happened.
+    Empty on a database trained before this table existed (the page then asks for a retrain)."""
+    if not inspect(engine).has_table("past_forecasts"):
+        return pd.DataFrame(columns=["kind", "item_id", "date", "actual", "p10", "p50", "p90"])
+    return pd.read_sql("SELECT kind, item_id, date, actual, p10, p50, p90 FROM past_forecasts ORDER BY date",
                        engine, parse_dates=["date"])
 
 

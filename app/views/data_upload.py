@@ -52,7 +52,7 @@ if current_user()["role"] == "admin":
     st.divider()
     st.subheader("Retrain forecasts (admin)")
     st.caption("Runs the nightly batch job now: 4-fold backtest, retrain Prophet and XGBoost, precompute 28 days "
-               "(about 1 minute).")
+               "(about 1 minute). Also redraws the past forecast vs actual graph from the data now stored.")
     if st.button("Retrain now"):
         from inventory_ai.forecasting.pipeline import run_training
         with st.spinner("Training..."):

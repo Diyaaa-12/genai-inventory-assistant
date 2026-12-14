@@ -4,16 +4,20 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
+from sqlalchemy.orm import Session
 
 from inventory_ai.data.generate import generate
+from inventory_ai.db.models import Base, PastForecast
+from inventory_ai.db.session import make_engine
 from inventory_ai.forecasting.backtest import (
-    fold_origins, moving_average, run_backtest, seasonal_naive, time_split,
+    BacktestOutput, fold_origins, moving_average, run_backtest, seasonal_naive, time_split,
 )
 from inventory_ai.forecasting.dataset import History, calendar_features
 from inventory_ai.forecasting.demand import FEATURES, fit_demand, forecast_recursive
 from inventory_ai.forecasting.explain import _explainer
 from inventory_ai.forecasting.lead_time import lead_time_stats
 from inventory_ai.forecasting.metrics import interval_coverage, wape
+from inventory_ai.forecasting.pipeline import save_past_forecasts
 
 SMALL_ITEMS = [1, 8, 15]   # one item per department keeps the tests fast
 
@@ -80,6 +84,26 @@ def test_backtest_does_not_see_the_future(small_history):
     bt2 = run_backtest(tampered, n_folds=1, fold_days=14)
     np.testing.assert_allclose(bt1.demand["p50"], bt2.demand["p50"])
     np.testing.assert_allclose(bt1.footfall["prophet_p50"], bt2.footfall["prophet_p50"])
+
+
+def test_past_forecasts_are_saved_day_by_day_and_replaced():
+    """Saving twice must not duplicate rows: the table holds only the latest backtest."""
+    days = pd.to_datetime(["2026-12-06", "2026-12-07"])
+    bt = BacktestOutput(
+        footfall=pd.DataFrame({"date": days, "fold": 1, "actual": [100, 200], "prophet_p10": [80, 150],
+                               "prophet_p50": [110, 190], "prophet_p90": [130, 220]}),
+        demand=pd.DataFrame({"date": days, "fold": 1, "item_id": 1, "actual": [10, 20], "p10": [8, 15],
+                             "p50": [11, 19], "p90": [13, 22]}))
+    engine = make_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with Session(engine) as s:
+        save_past_forecasts(s, bt, "ff_v1", "dm_v1")
+        save_past_forecasts(s, bt, "ff_v2", "dm_v2")
+        s.commit()
+        rows = s.query(PastForecast).order_by(PastForecast.kind, PastForecast.date).all()
+    assert [(r.kind, r.item_id, r.actual, r.p50, r.model_version) for r in rows] == [
+        ("demand", 1, 10, 11, "dm_v2"), ("demand", 1, 20, 19, "dm_v2"),
+        ("footfall", None, 100, 110, "ff_v2"), ("footfall", None, 200, 190, "ff_v2")]
 
 
 @pytest.fixture(scope="module")

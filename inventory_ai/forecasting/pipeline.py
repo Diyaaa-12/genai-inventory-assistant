@@ -7,6 +7,7 @@ and stays fast however many users there are.
 
 Steps:
   1. walk-forward backtest (4 folds)  -> backtest_results (incl. sigma_d per item)
+                                         and past_forecasts (day by day, for the graph)
   2. train Prophet on all footfall    -> forecast the next 28 days of footfall
   3. train XGBoost P10/P50/P90        -> forecast the next 28 days of every item
   4. save model files under models/<version>/ and register them in model_versions
@@ -25,8 +26,8 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from inventory_ai import config
-from inventory_ai.db.models import BacktestResult, Base, Forecast, ModelVersion
-from inventory_ai.forecasting.backtest import run_backtest, summarise
+from inventory_ai.db.models import BacktestResult, Base, Forecast, ModelVersion, PastForecast
+from inventory_ai.forecasting.backtest import BacktestOutput, run_backtest, summarise
 from inventory_ai.forecasting.dataset import calendar_features, load_history
 from inventory_ai.forecasting.demand import FEATURES, QUANTILES, XGB_PARAMS, fit_demand, forecast_recursive
 from inventory_ai.forecasting.explain import global_importance
@@ -77,6 +78,18 @@ def footfall_components(prophet, h, horizon: pd.DatetimeIndex) -> tuple[pd.DataF
     return comp, effects
 
 
+def save_past_forecasts(s: Session, bt: BacktestOutput, ff_version: str, dm_version: str) -> None:
+    """Keep the backtest day by day (forecast and actual), replacing the rows of the previous run."""
+    rows = [{"kind": "footfall", "item_id": None, "date": r.date.date(), "fold": r.fold, "actual": r.actual,
+             "p10": r.prophet_p10, "p50": r.prophet_p50, "p90": r.prophet_p90, "model_version": ff_version}
+            for r in bt.footfall.itertuples()]
+    rows += [{"kind": "demand", "item_id": int(r.item_id), "date": r.date.date(), "fold": r.fold, "actual": r.actual,
+              "p10": r.p10, "p50": r.p50, "p90": r.p90, "model_version": dm_version}
+             for r in bt.demand.itertuples()]
+    s.execute(delete(PastForecast))
+    s.execute(insert(PastForecast), rows)
+
+
 def run_training(engine: Engine, n_folds: int = 4) -> TrainingReport:
     Base.metadata.create_all(engine)     # creates the Phase 2 tables on an older database
     h = load_history(engine)
@@ -86,7 +99,8 @@ def run_training(engine: Engine, n_folds: int = 4) -> TrainingReport:
     now = datetime.now().replace(microsecond=0)
 
     # 1. backtest
-    scores = summarise(run_backtest(h, n_folds=n_folds), h.items)
+    bt = run_backtest(h, n_folds=n_folds)
+    scores = summarise(bt, h.items)
 
     # 2-3. final models on all history, then forecast the horizon
     prophet = fit_footfall(h.footfall, h.calendar)
@@ -139,6 +153,7 @@ def run_training(engine: Engine, n_folds: int = 4) -> TrainingReport:
         for r in score_rows:
             r["model_version"] = ff_version if r["target"] == "footfall" else dm_version
         s.execute(insert(BacktestResult), score_rows)
+        save_past_forecasts(s, bt, ff_version, dm_version)
         s.commit()
 
     return TrainingReport(ff_version, dm_version, scores, ff_fc, dm_fc)

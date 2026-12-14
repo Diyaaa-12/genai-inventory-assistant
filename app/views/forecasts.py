@@ -1,13 +1,15 @@
-"""Page 2 - Forecasts: footfall (Prophet) and item demand (XGBoost P10-P90), accuracy vs baselines, SHAP."""
+"""Page 2 - Forecasts: footfall (Prophet) and item demand (XGBoost P10-P90), past forecast vs actual,
+accuracy vs baselines, SHAP."""
 import json
 
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from app.charts import DEPT_COLOR, SERIES, STATUS, band_chart, ink, style
-from app.common import dept_name, load_backtest, load_forecasts, load_table, page_header
+from app.charts import DEPT_COLOR, SERIES, STATUS, band_chart, ink, past_chart, style
+from app.common import dept_name, load_backtest, load_forecasts, load_past_forecasts, load_table, page_header
 from inventory_ai import config
+from inventory_ai.forecasting.metrics import interval_coverage, wape
 
 page_header("Forecasts", "Footfall and item demand for the next 28 days, how accurate the models are, and why a forecast is what it is.")
 
@@ -16,8 +18,8 @@ items = load_table("SELECT id, sku, name, department_code, unit FROM items ORDER
 cal = load_table("SELECT date, kind, name FROM calendar_events", ("date",))
 bt = load_backtest()
 
-tab_ff, tab_item, tab_acc, tab_shap = st.tabs(["Footfall", "Item demand", "Accuracy vs baselines",
-                                                "Why this forecast? (SHAP)"])
+tab_ff, tab_item, tab_past, tab_acc, tab_shap = st.tabs(["Footfall", "Item demand", "Past forecast vs actual",
+                                                         "Accuracy vs baselines", "Why this forecast? (SHAP)"])
 
 # ---------------------------------------------------------------- footfall
 with tab_ff:
@@ -56,6 +58,43 @@ with tab_item:
     m2.metric("Next 28 days (P50)", f"{f['p50'].sum():,.0f} {item['unit']}", border=True)
     peak = f.loc[f["p50"].idxmax()]
     m3.metric("Peak day", f"{peak['date']:%a %d %b}", f"{peak['p50']:,.0f} {item['unit']}", delta_color="off", delta_arrow="off", border=True)
+
+# ---------------------------------------------------------------- past forecast vs actual (backward forecasting)
+with tab_past:
+    st.markdown("**If we had used this model in the past, would it have been right?** We go back in time, train only "
+                "on the days before, forecast the next 28 days, and compare with what really happened (4 times).")
+    past = load_past_forecasts()
+    if past.empty:
+        st.info("No past forecasts saved yet. An admin can create them with **Retrain now** on the Data upload page "
+                "(about 1 minute).")
+    else:
+        c1, c2 = st.columns([2, 1])
+        names = items.set_index("sku")["name"]
+        what = c1.selectbox("Show", ["Visitors", *items["sku"]],
+                            format_func=lambda s: s if s == "Visitors" else f"{s} · {names[s]}")
+        span = c2.segmented_control("Old data", ["Tested days", "All old data"], default="Tested days")
+        if what == "Visitors":
+            actual = load_table("SELECT date, total AS value FROM footfall ORDER BY date", ("date",))
+            p, f = past[past["kind"] == "footfall"], fc[fc["kind"] == "footfall"]
+            color, unit = SERIES[0], "visitors"
+        else:
+            it = items.set_index("sku").loc[what]
+            actual = load_table(f"SELECT date, quantity AS value FROM usage WHERE item_id = {int(it['id'])} "
+                                "ORDER BY date", ("date",))
+            p, f = past[past["item_id"] == it["id"]], fc[fc["item_id"] == it["id"]]
+            color, unit = DEPT_COLOR[it["department_code"]], it["unit"]
+        if span != "All old data":
+            actual = actual[actual["date"] >= p["date"].min()]
+        st.plotly_chart(past_chart(actual, p, f, color, unit + " per day"), width="stretch")
+        m1, m2, m3 = st.columns(3)
+        m1.metric("Average error", f"{wape(p['actual'], p['p50']):.1%}", border=True,
+                  help="WAPE = Σ|actual − forecast| / Σ actual over the tested days. Lower is better.")
+        m2.metric("Days inside the range", f"{interval_coverage(p['actual'], p['p10'], p['p90']):.0%}", border=True,
+                  help="Share of tested days where the actual value was between P10 and P90. The target is 80%.")
+        m3.metric("Days tested", f"{len(p)}", f"{p['date'].min():%d %b} – {p['date'].max():%d %b %Y}",
+                  delta_color="off", delta_arrow="off", border=True)
+        st.caption("Grey = what really happened. Solid line = what the model would have forecast, without seeing "
+                   "those days. Dotted line = the forecast for the next 28 days.")
 
 # ---------------------------------------------------------------- accuracy
 with tab_acc:

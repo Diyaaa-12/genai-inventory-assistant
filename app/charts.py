@@ -10,6 +10,7 @@ Light and dark theme: chart backgrounds are transparent, and text, grid and the 
 """
 from __future__ import annotations
 
+import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -62,7 +63,7 @@ def style(fig: go.Figure, height: int = 360, y_title: str | None = None, x_title
 
 def band_chart(dates, p10, p50, p90, name: str, color: str = SERIES[0],
                history_dates=None, history=None, unit: str = "") -> go.Figure:
-    """Actual history (grey line) + forecast P50 line with a shaded P10-P90 band."""
+    """Actual values (grey line) + forecast P50 line with a shaded P10-P90 band."""
     fig = go.Figure()
     if history is not None:
         fig.add_trace(go.Scatter(x=history_dates, y=history, name="Actual (history)", mode="lines",
@@ -75,3 +76,22 @@ def band_chart(dates, p10, p50, p90, name: str, color: str = SERIES[0],
     fig.add_trace(go.Scatter(x=dates, y=p50, name=f"{name} forecast (P50)", mode="lines+markers",
                              line=dict(color=color, width=2), marker=dict(size=6)))
     return style(fig, y_title=unit)
+
+
+def past_chart(actual: pd.DataFrame, past: pd.DataFrame, future: pd.DataFrame, color: str, unit: str) -> go.Figure:
+    """Three parts on one time line: the old data, the forecast for days already over, the next 28 days.
+
+    actual: date, value (grey line) | past and future: date, p10, p50, p90. Where the coloured past line
+    lies on the grey line, the forecast was right."""
+    fig = band_chart(past["date"], past["p10"], past["p50"], past["p90"], "Past", color,
+                     actual["date"], actual["value"], unit=unit)
+    fig.update_traces(mode="lines", selector=dict(name="Past forecast (P50)"))
+    fig.update_traces(name="Actual", selector=dict(name="Actual (history)"))
+    fig.add_trace(go.Scatter(x=future["date"], y=future["p50"], name="Next 28 days (P50)", mode="lines",
+                             line=dict(color=color, width=2, dash="dot")))
+    today = actual["date"].max()
+    fig.add_shape(type="line", x0=today, x1=today, y0=0, y1=1, yref="paper",
+                  line=dict(color=ink("muted"), width=1, dash="dash"))
+    fig.add_annotation(x=today, y=1, yref="paper", text="today", showarrow=False, xanchor="right", xshift=-4,
+                       font=dict(color=ink("muted")))
+    return fig.update_yaxes(hoverformat=",.0f", rangemode="tozero")

@@ -8,10 +8,12 @@ and audit entries added, so pages are tested with data, not only empty states.
 Needs `python scripts/seed.py` and `python scripts/train.py` first (like the agent tests).
 """
 import shutil
+from datetime import date
 from pathlib import Path
 
 import pytest
 import streamlit as st
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 from streamlit.testing.v1 import AppTest
 
@@ -20,7 +22,7 @@ import inventory_ai.db.session as db_session
 from inventory_ai import config
 from inventory_ai.approvals import create_request
 from inventory_ai.audit import log_event
-from inventory_ai.db.models import Base, Item
+from inventory_ai.db.models import Base, Item, PastForecast
 from inventory_ai.db.session import make_engine
 
 VIEWS = Path(__file__).resolve().parent.parent / "app" / "views"
@@ -61,6 +63,35 @@ def test_page_renders_without_error(page: str, role: str) -> None:
     at.session_state["user"] = USERS[role]
     at.run()
     assert not at.exception, f"{page} as {role}: {[e.message for e in at.exception]}"
+
+
+def test_past_forecast_tab_with_and_without_saved_rows(copied_db) -> None:
+    """The graph needs past_forecasts rows; a database trained before that table must show a hint instead."""
+    def forecasts_page() -> AppTest:
+        st.cache_data.clear()
+        at = AppTest.from_file(str(VIEWS / "forecasts.py"), default_timeout=120)
+        at.session_state["user"] = USERS["viewer"]
+        return at.run()
+
+    with Session(copied_db) as s:
+        s.execute(delete(PastForecast))
+        s.commit()
+    at = forecasts_page()
+    assert not at.exception and any("No past forecasts saved" in i.value for i in at.info)
+
+    with Session(copied_db) as s:      # two tested days: one 10% too high, one exactly right
+        item = s.query(Item).first()
+        for kind, item_id in (("footfall", None), ("demand", item.id)):
+            for day, p50 in ((date(2026, 12, 6), 110), (date(2026, 12, 7), 100)):
+                s.add(PastForecast(kind=kind, item_id=item_id, date=day, fold=1, actual=100, p10=90, p50=p50,
+                                   p90=120, model_version="test"))
+        sku = item.sku
+        s.commit()
+    at = forecasts_page()
+    assert not at.exception
+    assert next(m.value for m in at.metric if m.label == "Average error") == "5.0%"     # (10 + 0) / 200
+    at.selectbox[[b.label for b in at.selectbox].index("Show")].select(sku).run()
+    assert not at.exception and next(m.value for m in at.metric if m.label == "Average error") == "5.0%"
 
 
 def test_there_are_nine_pages() -> None:

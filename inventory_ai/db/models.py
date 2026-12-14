@@ -164,6 +164,24 @@ class Forecast(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime)
 
 
+class PastForecast(Base):
+    """What the models would have forecast for days that are already over, next to what really happened.
+    Written by the walk-forward backtest: the model that made a row was trained only on EARLIER days.
+    Drawn on the Forecasts page ("Past forecast vs actual"); backtest_results holds only the scores."""
+    __tablename__ = "past_forecasts"
+    __table_args__ = (Index("ix_past_forecast_kind_item_date", "kind", "item_id", "date"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(12))              # footfall | demand
+    item_id: Mapped[int | None] = mapped_column(ForeignKey("items.id"), nullable=True)
+    date: Mapped[date] = mapped_column(Date)
+    fold: Mapped[int] = mapped_column(Integer)                 # 1 = oldest 28-day test
+    actual: Mapped[float] = mapped_column(Float)
+    p10: Mapped[float] = mapped_column(Float)
+    p50: Mapped[float] = mapped_column(Float)
+    p90: Mapped[float] = mapped_column(Float)
+    model_version: Mapped[str] = mapped_column(String(40))
+
+
 class BacktestResult(Base):
     """Walk-forward backtest scores. level = overall | department | item.
     sigma_error (item level, xgboost) is the std dev of daily forecast errors,
