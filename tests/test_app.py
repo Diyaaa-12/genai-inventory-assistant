@@ -11,6 +11,7 @@ import shutil
 from datetime import date
 from pathlib import Path
 
+import pandas as pd
 import pytest
 import streamlit as st
 from sqlalchemy import delete
@@ -94,5 +95,19 @@ def test_past_forecast_tab_with_and_without_saved_rows(copied_db) -> None:
     assert not at.exception and next(m.value for m in at.metric if m.label == "Average error") == "5.0%"
 
 
-def test_there_are_nine_pages() -> None:
-    assert len(PAGES) == 9, PAGES
+def test_past_data_page_filters_by_date() -> None:
+    """Choosing one date must show that day's recorded value and nothing else."""
+    at = AppTest.from_file(str(VIEWS / "past_data.py"), default_timeout=120)
+    at.session_state["user"] = USERS["viewer"]
+    at.run()
+    day = date(2026, 12, 1)
+    at.date_input[0].set_value((day, day)).run()
+    assert not at.exception
+    expected = pd.read_sql("SELECT total FROM footfall WHERE date = '2026-12-01'", app.common.engine).iloc[0, 0]
+    assert next(m.value for m in at.metric if m.label == "Total") == f"{expected:,.0f} visitors"
+    at.date_input[0].set_value((day,)).run()                     # only the start date picked so far
+    assert not at.exception and any("end date" in i.value for i in at.info)
+
+
+def test_there_are_ten_pages() -> None:
+    assert len(PAGES) == 10, PAGES

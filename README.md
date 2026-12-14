@@ -48,8 +48,9 @@ top-level secrets into environment variables before `inventory_ai/config.py` rea
 | Policy search (RAG) | 10 versioned policy documents, ChromaDB embeddings, TF-IDF fallback | `inventory_ai/rag/` |
 | AI assistant | Coordinator + 3 department agents, hand-written Plan → Act → Observe → Replan loop, 9 tools, number and citation checks, rule-based fallback | `inventory_ai/agents/` |
 | Human approval | Requests are created PENDING. Managers approve their own department; orders above ₹25,000 need an admin | `inventory_ai/approvals.py` |
+| Past data | Recorded visitors and item usage for any dates, as a bar or line graph per day, week or month | `inventory_ai/history.py` |
 | Audit log | Append-only record of answers, requests, decisions, imports and retraining | `inventory_ai/audit.py` |
-| UI | 9 Streamlit pages: Dashboard, Forecasts, What-if, Priority Weights, Assistant, Approvals, Evaluation, Audit Log, Data Upload | `app/` |
+| UI | 10 Streamlit pages: Dashboard, Past Data, Forecasts, What-if, Priority Weights, Assistant, Approvals, Evaluation, Audit Log, Data Upload | `app/` |
 | REST API | FastAPI with token login, same tools and role checks as the agents | `api/main.py` |
 | Scaling | Docker Compose: PostgreSQL, nginx round robin over N API containers; Locust load test | `docker-compose.yml`, `loadtest/` |
 
@@ -152,7 +153,7 @@ inventory_ai/        core library, no UI code
   agents/            tool registry, agent loop, Groq client, department agents, coordinator, guardrails
   approvals.py, audit.py, auth.py, evaluation.py, bootstrap.py
 app/                 Streamlit UI (layout only): streamlit_app.py, common.py, charts.py
-  views/             the 9 pages
+  views/             the 10 pages
   styles/            theme_light.css (Clean Light design system), motion.css (transitions)
 api/main.py          FastAPI REST API
 scripts/             command-line entry points (seed, train, decisions, bootstrap)

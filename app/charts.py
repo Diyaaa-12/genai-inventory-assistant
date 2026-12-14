@@ -95,3 +95,22 @@ def past_chart(actual: pd.DataFrame, past: pd.DataFrame, future: pd.DataFrame, c
     fig.add_annotation(x=today, y=1, yref="paper", text="today", showarrow=False, xanchor="right", xshift=-4,
                        font=dict(color=ink("muted")))
     return fig.update_yaxes(hoverformat=",.0f", rangemode="tozero")
+
+
+def history_chart(df: pd.DataFrame, kind: str, color: str, unit: str, period: str,
+                  events: pd.Series | None = None) -> go.Figure:
+    """Recorded values by date, as bars or a line. df: date, value. events: event names by date (optional),
+    marked with a triangle above that day, so a peak can be explained."""
+    if kind == "Bar":
+        trace = go.Bar(x=df["date"], y=df["value"], name="Recorded", marker_color=color)
+    else:
+        trace = go.Scatter(x=df["date"], y=df["value"], name="Recorded", mode="lines+markers",
+                           line=dict(color=color, width=2), marker=dict(size=6))
+    fig = go.Figure(trace)
+    if events is not None and len(events):
+        fig.add_trace(go.Scatter(x=events.index, y=[df["value"].max() * 1.06] * len(events), name="Event",
+                                 mode="markers", text=events.values, hovertemplate="%{text}",
+                                 marker=dict(symbol="triangle-down", size=10, color=ink("muted"))))
+    style(fig, y_title=unit)
+    fig.update_yaxes(hoverformat=",.0f", rangemode="tozero")
+    return fig.update_xaxes(hoverformat="%b %Y" if period == "Month" else "%a %d %b %Y")

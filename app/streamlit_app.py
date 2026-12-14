@@ -2,7 +2,7 @@
 
 Why this file exists: it sets up the page, makes sure data and models exist
 (first start on Streamlit Cloud), shows the login screen, and then the
-navigation between the 9 pages. Pages live in app/views/ and only do layout:
+navigation between the 10 pages. Pages live in app/views/ and only do layout:
 every calculation is in the inventory_ai core package.
 """
 from __future__ import annotations
@@ -52,7 +52,10 @@ else:
     approvals = st.Page(views / "approvals.py", title=approvals_title(), icon=":material/task_alt:",
                         url_path="approvals")
     pages = {
-        "Overview": [st.Page(views / "dashboard.py", title="Dashboard", icon=":material/dashboard:", default=True)],
+        "Overview": [
+            st.Page(views / "dashboard.py", title="Dashboard", icon=":material/dashboard:", default=True),
+            st.Page(views / "past_data.py", title="Past data", icon=":material/bar_chart:"),
+        ],
         "Planning": [
             st.Page(views / "forecasts.py", title="Forecasts", icon=":material/insights:"),
             st.Page(views / "what_if.py", title="What-if simulator", icon=":material/tune:"),
