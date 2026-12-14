@@ -146,7 +146,8 @@ def stock(sku: str | None = None, department: str | None = None, user: dict = De
 @app.get("/forecast/{sku}", tags=["inventory"])
 def forecast(sku: str, days: int = Query(14, ge=1, le=28), user: dict = Depends(current_user),
              engine: Engine = Depends(get_engine)) -> dict:
-    """P10 / P50 / P90 daily demand forecast for the next `days` days."""
+    """P10 / P50 / P90 daily demand forecast for the next `days` days.
+    `model_used` = the algorithm (XGBoost); `model_version` = which trained version of it."""
     return run_tool("get_forecast", {"sku": sku, "days": days}, user, engine)
 
 

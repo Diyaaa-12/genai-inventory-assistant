@@ -27,6 +27,7 @@ from inventory_ai.agents.guardrails import GroundingReport, check_grounding
 from inventory_ai.agents.llm import LLMUnavailable, get_llm
 from inventory_ai.agents.loop import TraceStep, run_agent
 from inventory_ai.agents.tools import COORDINATOR_TOOLS, REGISTRY, ToolContext, ToolResult, execute
+from inventory_ai.agents.trace_text import describe_result
 from inventory_ai.audit import log_event
 from inventory_ai.rag.documents import admin_threshold
 
@@ -146,8 +147,8 @@ def rule_based_answer(question: str, ctx: ToolContext) -> tuple[str, list[TraceS
         res = execute(REGISTRY[name], args, ctx)
         results.append(res)
         trace.append(TraceStep("Coordinator (rule-based)", step, "act", tool=name, arguments=args, ok=res.ok))
-        trace.append(TraceStep("Coordinator (rule-based)", step, "observe", str(res.output)[:220], tool=name,
-                               ok=res.ok))
+        trace.append(TraceStep("Coordinator (rule-based)", step, "observe",
+                               describe_result(name, res.output, res.ok), tool=name, ok=res.ok))
         return res.output if res.ok else None
 
     dept = _detect_department(question)

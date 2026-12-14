@@ -74,6 +74,10 @@ def test_read_endpoints_return_tool_results(client):
     assert len(stock["items"]) == 7 and stock["synthetic_data"] is True
     fc = client.get("/forecast/FC02", params={"days": 7}, headers=h).json()
     assert len(fc["daily"]) == 7
+    # Backward compatible: every field from before model_used is still there with the same meaning.
+    assert {"sku", "name", "unit", "days", "total_p50", "peak_day", "daily", "model_version",
+            "synthetic_data"} <= set(fc)
+    assert fc["model_version"].startswith("demand_xgb_v") and fc["model_used"] == "XGBoost"
     assert client.get("/reorder/FC02", headers=h).json()["sku"] == "FC02"
     assert client.get("/shortages", headers=h).json()["shortages"]
     hits = client.get("/policies/search", params={"q": "Can a manager approve a request worth 40,000 rupees?"}, headers=h)

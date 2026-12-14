@@ -4,6 +4,7 @@ import streamlit as st
 from app.common import current_user, refresh, page_header
 from inventory_ai import config
 from inventory_ai.agents.coordinator import ask
+from inventory_ai.agents.trace_text import describe_arguments
 from inventory_ai.db.session import engine
 
 page_header("Assistant", "Ask in plain language. The coordinator calls tools and department agents; every number comes from a tool.")
@@ -65,13 +66,18 @@ def show_response(r) -> None:
     with st.expander(f"Tool-call trace ({sum(t.kind == 'act' for t in r.trace)} tool calls)"):
         for t in r.trace:
             indent = "  ↳ " if t.depth else ""
+            who = f"{indent}**{t.agent}** · step {t.step}"
             if t.kind == "act":
-                st.markdown(f"{indent}**{t.agent}** · step {t.step} · ACT `{t.tool}` {'✅' if t.ok else '❌'}")
-                st.code(str(t.arguments), language="json")
+                asked = describe_arguments(t.arguments)
+                st.markdown(f"{who} · Used `{t.tool}` {'✅' if t.ok else '❌'}" + (f" ({asked})" if asked else ""))
             elif t.kind == "observe":
-                st.caption(f"{indent}OBSERVE: {t.text}")
-            elif t.kind in ("plan", "answer", "stop"):
-                st.markdown(f"{indent}**{t.agent}** · step {t.step} · {t.kind.upper()}: {t.text[:300]}")
+                st.caption(f"{indent}Result: {t.text}")      # a plain sentence, see agents/trace_text.py
+            elif t.kind == "plan":
+                st.markdown(f"{who} · Plan: {t.text}")
+            elif t.depth:                                     # a department agent's own answer
+                st.markdown(f"{who} · Answer:\n\n{t.text}")
+            else:                                             # the coordinator's answer is already shown in full
+                st.markdown(f"{who} · Wrote the answer shown above")
     if r.sources:
         with st.expander(f"Policy sources ({len(r.sources)})"):
             seen = set()

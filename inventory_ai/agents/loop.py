@@ -14,12 +14,12 @@ trace the UI shows, so it can be explained and debugged.
 """
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field
 
 from inventory_ai import config
 from inventory_ai.agents.llm import LLMReply
 from inventory_ai.agents.tools import Tool, ToolContext, ToolResult, execute
+from inventory_ai.agents.trace_text import describe_result
 
 
 @dataclass
@@ -46,11 +46,6 @@ class AgentRun:
 
 FINAL_STEP_NOTE = ("Step limit reached: no more tools. Write your final answer now, using only numbers that "
                    "appear in the tool results above. Say plainly if something could not be checked.")
-
-
-def _summary(output: dict, limit: int = 220) -> str:
-    text = json.dumps(output, default=str)
-    return text if len(text) <= limit else text[:limit] + " ..."
 
 
 def run_agent(llm, agent: str, system_prompt: str, user_message: str, tools: list[Tool], ctx: ToolContext,
@@ -96,8 +91,8 @@ def run_agent(llm, agent: str, system_prompt: str, user_message: str, tools: lis
             run.trace.append(TraceStep(agent, step, "act", tool=call.name, arguments=result.arguments,
                                        ok=result.ok, depth=depth))
             run.trace.extend(ctx.cache.pop("subtrace", []))   # steps of a department agent, if one ran
-            run.trace.append(TraceStep(agent, step, "observe", _summary(result.output), tool=call.name,
-                                       ok=result.ok, depth=depth))
+            run.trace.append(TraceStep(agent, step, "observe", describe_result(call.name, result.output, result.ok),
+                                       tool=call.name, ok=result.ok, depth=depth))
             messages.append({"role": "tool", "tool_call_id": call.id,                    # OBSERVE
                              "content": result.as_message_content()})
         # REPLAN: the loop continues and the LLM sees the new results.

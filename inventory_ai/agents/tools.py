@@ -215,7 +215,14 @@ class ForecastOut(Out):
     sku: str
     total_p50: float
     daily: list[dict]
-    model_version: str
+    model_version: str               # unchanged, so clients written before model_used keep working
+    model_used: str | None = None    # added later, so optional: None = no forecast stored yet
+
+
+def _model_used(version: str) -> str:
+    """Model name behind a version: 'demand_xgb_v3' -> 'demand_xgb' -> 'XGBoost'."""
+    name = version.rsplit("_v", 1)[0]
+    return config.MODEL_NAMES.get(name, name)
 
 
 def get_forecast(ctx: ToolContext, a: GetForecastIn) -> dict:
@@ -228,10 +235,11 @@ def get_forecast(ctx: ToolContext, a: GetForecastIn) -> dict:
     events = cal.groupby("date")["name"].apply(lambda s: "; ".join(s)).to_dict()
     daily = [{"date": str(r.date), "p10": _r(r.p10), "p50": _r(r.p50), "p90": _r(r.p90),
               "events": events.get(r.date, "")} for r in fc.itertuples()]
+    version = str(fc["model_version"].iloc[0]) if len(fc) else None
     return {"sku": item.sku, "name": item.name, "unit": item.unit, "days": a.days,
             "total_p50": _r(fc["p50"].sum()), "peak_day": daily[int(fc["p50"].idxmax())] if daily else None,
-            "daily": daily, "model_version": str(fc["model_version"].iloc[0]) if len(fc) else "none",
-            "synthetic_data": True}
+            "daily": daily, "model_version": version or "none",
+            "model_used": _model_used(version) if version else None, "synthetic_data": True}
 
 
 class GetLeadTimeIn(BaseModel):

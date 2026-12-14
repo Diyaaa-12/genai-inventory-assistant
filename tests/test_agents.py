@@ -17,7 +17,8 @@ from inventory_ai.agents.coordinator import ask
 from inventory_ai.agents.guardrails import check_grounding, extract_numbers
 from inventory_ai.agents.llm import LLMReply, LLMUnavailable, ToolCall
 from inventory_ai.agents.loop import run_agent
-from inventory_ai.agents.tools import REGISTRY, ToolContext, execute
+from inventory_ai.agents.tools import REGISTRY, ForecastOut, ToolContext, _model_used, execute
+from inventory_ai.agents.trace_text import SENTENCES, describe_arguments, describe_result
 from inventory_ai.approvals import ApprovalError, create_request, decide
 from inventory_ai.auth import authenticate
 from inventory_ai.db.models import AuditLog, Base, Decision, Item, PurchaseRequest
@@ -167,6 +168,36 @@ def test_long_lists_are_shortened_for_the_llm_but_kept_in_full():
     assert len(result.output["daily"]) == 28          # grounding still sees every day
 
 
+# ------------------------------------------------------------ readable trace, model_used
+
+def test_model_used_is_optional_so_old_responses_stay_valid():
+    old = {"sku": "FC01", "total_p50": 10, "daily": [], "model_version": "demand_xgb_v2"}   # no model_used
+    assert ForecastOut.model_validate(old).model_used is None
+    assert _model_used("demand_xgb_v12") == "XGBoost"
+    assert _model_used("demand_lightgbm_v1") == "demand_lightgbm"         # a model we have no name for yet
+
+
+@needs_db
+def test_every_tool_result_is_shown_as_a_sentence_not_as_json(engine):
+    args = {"get_stock": {"department": "FC"}, "get_forecast": {"sku": "FC01"}, "get_lead_time": {"sku": "FC01"},
+            "compute_reorder": {"sku": "FC01"}, "run_what_if": {"lead_time_delay_days": 2},
+            "retrieve_policy": {"query": "who approves"}, "rank_shortages": {}, "get_audit_log": {},
+            "create_purchase_request": {"sku": "FC01", "quantity": 500, "reason": "Needed for the convention"}}
+    for name, sentence in SENTENCES.items():
+        result = execute(REGISTRY[name], args[name], ctx_for(engine))
+        assert result.ok, result.output
+        text = describe_result(name, result.output)
+        assert text == sentence(result.output) and not set('{}"') & set(text), text    # its own sentence, no JSON
+
+
+def test_trace_text_for_unknown_tools_and_errors():
+    # A tool added later has no sentence of its own, and a changed output must not stop the agent.
+    assert describe_result("new_tool", {"late_orders": 4, "rows": [1, 2]}) == "late orders: 4 · rows: 2 entries"
+    assert describe_result("get_stock", {"unexpected": 1}) == "unexpected: 1"
+    assert describe_result("get_stock", {"error": "No item matches 'x'"}, ok=False).endswith("No item matches 'x'")
+    assert describe_arguments({"sku": "FC01", "days": 14, "department": None}) == "item: FC01 · days: 14"
+
+
 # ------------------------------------------------------------ tool registry
 
 def test_every_tool_has_a_valid_schema():
@@ -277,6 +308,7 @@ def test_coordinator_delegates_to_a_scoped_department_agent(engine):
     ])
     resp = ask("Check tissue rolls via the food court agent", engine, "admin", "admin", llm=llm)
     assert resp.mode == "llm"
+    assert not any("{" in t.text for t in resp.trace)                      # no raw JSON in the trace
     nested = [t for t in resp.trace if t.depth == 1 and t.kind == "act"]
     assert nested and nested[0].tool == "get_stock" and not nested[0].ok   # scope guardrail held
 
@@ -292,6 +324,7 @@ def test_fallback_when_llm_unavailable(engine):
     tools = [r.tool for r in resp.results]
     assert tools[:5] == ["rank_shortages", "get_stock", "get_forecast", "retrieve_policy", "run_what_if"]
     assert resp.grounding.ok, resp.grounding.ungrounded
+    assert not any("{" in t.text for t in resp.trace)                      # no raw JSON in the trace
     assert "create_purchase_request" not in tools                      # viewer did not ask for, and cannot raise, one
     with Session(engine) as s:
         assert s.scalar(count) == before + 1                               # the run was audited
